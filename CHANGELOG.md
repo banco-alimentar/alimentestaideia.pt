@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- Add an admin login and registration activity dashboard and a campaign day comparison for official-period donations in [UserActivity.cshtml](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/UserActivity.cshtml), [DonationReportRepository.cs](BancoAlimentar.AlimentaEstaIdeia.Repository/DonationReportRepository.cs), and [DonationReportHtmlGenerator.cs](BancoAlimentar.AlimentaEstaIdeia.Repository/Reporting/DonationReportHtmlGenerator.cs).
+  - **Context:** The admin overview did not show login activity, and the static report did not compare paid donations by each campaign's official-period day.
+  - **Options considered:** Add another login-only static report, or use the existing login event and registration records for the admin view while extending the existing static report generator for campaign-day comparisons.
+  - **Decision:** Add the login view to `/Admin` and add a linked static report page with separate daily count and amount charts, aligned from each campaign's official start date.
+  - **Rollout:** No schema migration is needed. Regenerate and publish the donation report to include the new `/report/official-period-evolution.html` page.
+
 ### Fixed
 - Reject single-label email domains in [Donation2](BancoAlimentar.AlimentaEstaIdeia.Web/Model/Pages/Donation2/Donation2InputModel.cs).
   - **Context:** SMTP rejected recipient addresses such as `sfcorreia@pt` because the domain had no dot.

@@ -73,4 +73,18 @@
   <data name="FunctionExecutionReportsDescription" xml:space="preserve"><value>Consultar a última execução e o relatório detalhado de cada Azure Function.</value></data>
   <data name="ReferralsLink" xml:space="preserve"><value>Referências</value></data>
   <data name="ReferralsDescription" xml:space="preserve"><value>Consulte as referências ativas e as respetivas doações.</value></data>
+  <data name="DonationOverviewEyebrow" xml:space="preserve"><value>Atividade recente</value></data>
+  <data name="DonationOverviewTitle" xml:space="preserve"><value>Visão geral das doações</value></data>
+  <data name="DonationOverviewDescription" xml:space="preserve"><value>Acompanhe as doações concluídas nas últimas horas e nos últimos dias.</value></data>
+  <data name="DonationOverviewAllDonations" xml:space="preserve"><value>Ver doações</value></data>
+  <data name="LastCompletedDonation" xml:space="preserve"><value>Última doação concluída</value></data>
+  <data name="NoCompletedDonationsYet" xml:space="preserve"><value>Ainda não há doações concluídas</value></data>
+  <data name="DonationsPerHour" xml:space="preserve"><value>Doações por hora</value></data>
+  <data name="DonationsPerDay" xml:space="preserve"><value>Doações por dia</value></data>
+  <data name="Last24Hours" xml:space="preserve"><value>Últimas 24 horas</value></data>
+  <data name="Last7Days" xml:space="preserve"><value>Últimos 7 dias</value></data>
+  <data name="HourlyDonationChartAccessibleLabel" xml:space="preserve"><value>Gráfico de barras com doações concluídas por hora nas últimas 24 horas.</value></data>
+  <data name="DailyDonationChartAccessibleLabel" xml:space="preserve"><value>Gráfico de barras com doações concluídas por dia nos últimos 7 dias.</value></data>
+  <data name="UserActivityLink" xml:space="preserve"><value>Atividade de utilizadores</value></data>
+  <data name="UserActivityDescription" xml:space="preserve"><value>Consultar inícios de sessão, utilizadores registados e registos recentes.</value></data>
 </root>
