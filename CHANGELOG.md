@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Add an admin login and registration activity dashboard and a campaign day comparison for official-period donations in [UserActivity.cshtml](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/UserActivity.cshtml), [DonationReportRepository.cs](BancoAlimentar.AlimentaEstaIdeia.Repository/DonationReportRepository.cs), and [DonationReportHtmlGenerator.cs](BancoAlimentar.AlimentaEstaIdeia.Repository/Reporting/DonationReportHtmlGenerator.cs).
+  - **Context:** The admin overview did not show login activity, and the static report did not compare paid donations by each campaign's official-period day.
+  - **Options considered:** Add another login-only static report, or use the existing login event and registration records for the admin view while extending the existing static report generator for campaign-day comparisons.
+  - **Decision:** Add the login view to `/Admin` and add a linked static report page with separate daily count and amount charts, aligned from each campaign's official start date.
+  - **Rollout:** No schema migration is needed. Regenerate and publish the donation report to include the new `/report/official-period-evolution.html` page.
 - Added confidence-filtered batch payment reconciliation to [CleanProdHarden](BancoAlimentar.AlimentaEstaIdeia.Tools.CleanProdHarden/Components/Pages/Groups.razor), with a [batch review panel](BancoAlimentar.AlimentaEstaIdeia.Tools.CleanProdHarden/Components/Shared/BatchReview.razor) and [workflow guidance](Documentation/CleanProdHarden-Tool.md).
   - **Context:** Reviewing duplicate EasyPay payment groups one at a time is repetitive when several share the same pattern and confidence.
   - **Options considered:** Apply one action to every selected group, run an all-or-nothing transaction, automatically execute EF migrations, or reuse each group's recommended decision and existing transaction/audit checks.

@@ -1,0 +1,138 @@
+@page
+@model BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages.UserActivityModel
+@{
+    int loginsHourlyMax = Math.Max(1, Model.LoginsPerHour.Select(point => point.Count).DefaultIfEmpty().Max());
+    int registrationsHourlyMax = Math.Max(1, Model.RegistrationsPerHour.Select(point => point.Count).DefaultIfEmpty().Max());
+    int loginsDailyMax = Math.Max(1, Model.LoginsPerDay.Select(point => point.Count).DefaultIfEmpty().Max());
+    int registrationsDailyMax = Math.Max(1, Model.RegistrationsPerDay.Select(point => point.Count).DefaultIfEmpty().Max());
+}
+
+<style>
+    .user-activity-page .activity-kpi, .user-activity-page .activity-chart { border: 0; border-radius: 1rem; background: #fff; box-shadow: 0 .4rem 1.2rem rgba(25, 56, 82, .08); }
+    .user-activity-page .activity-kpi-icon { display: inline-grid; width: 2.75rem; height: 2.75rem; place-items: center; border-radius: 50%; color: #175f8c; background: #e8f3fa; }
+    .user-activity-page .activity-kpi-value { color: #123a55; }
+    .user-activity-page .activity-bars { display: grid; align-items: end; gap: .35rem; height: 9rem; min-width: 42rem; padding: .5rem .25rem 0; border-bottom: 1px solid #e1e9ed; }
+    .user-activity-page .activity-bars.hourly { grid-template-columns: repeat(24, minmax(.75rem, 1fr)); }
+    .user-activity-page .activity-bars.daily { grid-template-columns: repeat(7, minmax(1.5rem, 1fr)); }
+    .user-activity-page .activity-bar-wrap { display: flex; height: 100%; flex-direction: column; justify-content: end; align-items: center; }
+    .user-activity-page .activity-bar { width: min(100%, 1.15rem); min-height: .2rem; border-radius: .4rem .4rem 0 0; background: linear-gradient(180deg, #4c9fc8, #17648f); }
+    .user-activity-page .activity-axis { display: flex; justify-content: space-between; color: #71818a; font-size: .75rem; }
+    .user-activity-page .activity-chart-scroll { overflow-x: auto; }
+</style>
+
+<main class="user-activity-page">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <p class="text-uppercase small fw-bold text-info mb-1">@Localizer["UserActivityEyebrow"]</p>
+            <h1 class="mb-1">@Localizer["UserActivityTitle"]</h1>
+            <p class="text-muted mb-0">@Localizer["UserActivityDescription"]</p>
+        </div>
+        <a asp-area="Admin" asp-page="/Index" class="btn btn-outline-secondary">@AdminSharedLocalizer["BackToAdminHome"]</a>
+    </div>
+
+    <section class="row g-3 mb-4" aria-label="@Localizer["UserActivitySummary"]">
+        <div class="col-12 col-md-6 col-xl-4">
+            <article class="activity-kpi p-4 h-100 d-flex align-items-center gap-3">
+                <span class="activity-kpi-icon" aria-hidden="true"><i class="fas fa-sign-in-alt"></i></span>
+                <div><div class="small text-muted">@Localizer["TotalLogins"]</div><div class="h3 activity-kpi-value mb-0">@Model.TotalLogins.ToString("N0")</div></div>
+            </article>
+        </div>
+        <div class="col-12 col-md-6 col-xl-4">
+            <article class="activity-kpi p-4 h-100 d-flex align-items-center gap-3">
+                <span class="activity-kpi-icon" aria-hidden="true"><i class="fas fa-users"></i></span>
+                <div><div class="small text-muted">@Localizer["RegisteredUsers"]</div><div class="h3 activity-kpi-value mb-0">@Model.RegisteredUsers.ToString("N0")</div></div>
+            </article>
+        </div>
+        <div class="col-12 col-xl-4">
+            <article class="activity-kpi p-4 h-100 d-flex align-items-center gap-3">
+                <span class="activity-kpi-icon" aria-hidden="true"><i class="fas fa-clock"></i></span>
+                <div>
+                    <div class="small text-muted">@Localizer["LastLogin"]</div>
+                    @if (Model.LastLoginUtc.HasValue)
+                    {
+                        <time class="h5 activity-kpi-value mb-0 d-block" datetime="@DateTime.SpecifyKind(Model.LastLoginUtc.Value, DateTimeKind.Utc).ToString("O")" data-relative-time>
+                            @DateTime.SpecifyKind(Model.LastLoginUtc.Value, DateTimeKind.Utc).ToLocalTime().ToString("g")
+                        </time>
+                        <span class="small text-muted">@DateTime.SpecifyKind(Model.LastLoginUtc.Value, DateTimeKind.Utc).ToLocalTime().ToString("g")</span>
+                    }
+                    else
+                    {
+                        <div class="h5 activity-kpi-value mb-0">@Localizer["NoLoginsYet"]</div>
+                    }
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <section class="row g-3" aria-label="@Localizer["UserActivityCharts"]">
+        <div class="col-12 col-xl-6">
+            <section class="activity-chart p-4 h-100" aria-labelledby="logins-hourly-title">
+                <div class="d-flex justify-content-between align-items-baseline gap-2 mb-3"><h2 id="logins-hourly-title" class="h5 mb-0">@Localizer["LoginsPerHour"]</h2><span class="small text-muted">@Localizer["Last24Hours"]</span></div>
+                <div class="activity-chart-scroll"><div class="activity-bars hourly" role="list" aria-label="@Localizer["LoginsPerHourAccessibleLabel"]">
+                    @foreach (var point in Model.LoginsPerHour)
+                    {
+                        int height = point.Count == 0 ? 3 : Math.Max(12, (int)Math.Round(point.Count * 100d / loginsHourlyMax));
+                        <div class="activity-bar-wrap" role="listitem" aria-label="@point.Label: @point.Count" title="@point.Label — @point.Count"><span class="activity-bar" aria-hidden="true" style="height: @height%"></span></div>
+                    }
+                </div></div>
+                <div class="activity-axis mt-2"><span>@Model.LoginsPerHour.First().Label</span><span>@Model.LoginsPerHour[6].Label</span><span>@Model.LoginsPerHour[12].Label</span><span>@Model.LoginsPerHour[18].Label</span><span>@Model.LoginsPerHour.Last().Label</span></div>
+            </section>
+        </div>
+        <div class="col-12 col-xl-6">
+            <section class="activity-chart p-4 h-100" aria-labelledby="registrations-hourly-title">
+                <div class="d-flex justify-content-between align-items-baseline gap-2 mb-3"><h2 id="registrations-hourly-title" class="h5 mb-0">@Localizer["RegistrationsPerHour"]</h2><span class="small text-muted">@Localizer["Last24Hours"]</span></div>
+                <div class="activity-chart-scroll"><div class="activity-bars hourly" role="list" aria-label="@Localizer["RegistrationsPerHourAccessibleLabel"]">
+                    @foreach (var point in Model.RegistrationsPerHour)
+                    {
+                        int height = point.Count == 0 ? 3 : Math.Max(12, (int)Math.Round(point.Count * 100d / registrationsHourlyMax));
+                        <div class="activity-bar-wrap" role="listitem" aria-label="@point.Label: @point.Count" title="@point.Label — @point.Count"><span class="activity-bar" aria-hidden="true" style="height: @height%"></span></div>
+                    }
+                </div></div>
+                <div class="activity-axis mt-2"><span>@Model.RegistrationsPerHour.First().Label</span><span>@Model.RegistrationsPerHour[6].Label</span><span>@Model.RegistrationsPerHour[12].Label</span><span>@Model.RegistrationsPerHour[18].Label</span><span>@Model.RegistrationsPerHour.Last().Label</span></div>
+            </section>
+        </div>
+        <div class="col-12 col-xl-6">
+            <section class="activity-chart p-4 h-100" aria-labelledby="logins-daily-title">
+                <div class="d-flex justify-content-between align-items-baseline gap-2 mb-3"><h2 id="logins-daily-title" class="h5 mb-0">@Localizer["LoginsPerDay"]</h2><span class="small text-muted">@Localizer["Last7Days"]</span></div>
+                <div class="activity-chart-scroll"><div class="activity-bars daily" role="list" aria-label="@Localizer["LoginsPerDayAccessibleLabel"]">
+                    @foreach (var point in Model.LoginsPerDay)
+                    {
+                        int height = point.Count == 0 ? 3 : Math.Max(12, (int)Math.Round(point.Count * 100d / loginsDailyMax));
+                        <div class="activity-bar-wrap" role="listitem" aria-label="@point.Label: @point.Count" title="@point.Label — @point.Count"><span class="activity-bar" aria-hidden="true" style="height: @height%"></span></div>
+                    }
+                </div></div>
+                <div class="activity-axis mt-2">@foreach (var point in Model.LoginsPerDay) { <span>@point.Label</span> }</div>
+            </section>
+        </div>
+        <div class="col-12 col-xl-6">
+            <section class="activity-chart p-4 h-100" aria-labelledby="registrations-daily-title">
+                <div class="d-flex justify-content-between align-items-baseline gap-2 mb-3"><h2 id="registrations-daily-title" class="h5 mb-0">@Localizer["RegistrationsPerDay"]</h2><span class="small text-muted">@Localizer["Last7Days"]</span></div>
+                <div class="activity-chart-scroll"><div class="activity-bars daily" role="list" aria-label="@Localizer["RegistrationsPerDayAccessibleLabel"]">
+                    @foreach (var point in Model.RegistrationsPerDay)
+                    {
+                        int height = point.Count == 0 ? 3 : Math.Max(12, (int)Math.Round(point.Count * 100d / registrationsDailyMax));
+                        <div class="activity-bar-wrap" role="listitem" aria-label="@point.Label: @point.Count" title="@point.Label — @point.Count"><span class="activity-bar" aria-hidden="true" style="height: @height%"></span></div>
+                    }
+                </div></div>
+                <div class="activity-axis mt-2">@foreach (var point in Model.RegistrationsPerDay) { <span>@point.Label</span> }</div>
+            </section>
+        </div>
+    </section>
+</main>
+
+<script>
+    (() => {
+        const element = document.querySelector('[data-relative-time]');
+        if (!element) return;
+        const occurredAt = new Date(element.dateTime);
+        const relative = new Intl.RelativeTimeFormat(document.documentElement.lang || navigator.language, { numeric: 'auto' });
+        const units = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60], ['second', 1]];
+        const update = () => {
+            const seconds = Math.round((occurredAt.getTime() - Date.now()) / 1000);
+            const [unit, size] = units.find(([, length]) => Math.abs(seconds) >= length) || units[units.length - 1];
+            element.textContent = relative.format(Math.round(seconds / size), unit);
+        };
+        update();
+        window.setInterval(update, 60000);
+    })();
+</script>

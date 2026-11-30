@@ -71,4 +71,18 @@
   <data name="FunctionExecutionReportsDescription" xml:space="preserve"><value>Consulter la dernière exécution et le rapport détaillé de chaque Azure Function.</value></data>
   <data name="ReferralsLink" xml:space="preserve"><value>Parrainages</value></data>
   <data name="ReferralsDescription" xml:space="preserve"><value>Consultez les parrainages actifs et leurs dons.</value></data>
+  <data name="DonationOverviewEyebrow" xml:space="preserve"><value>Activité récente</value></data>
+  <data name="DonationOverviewTitle" xml:space="preserve"><value>Aperçu des dons</value></data>
+  <data name="DonationOverviewDescription" xml:space="preserve"><value>Suivez les dons terminés au cours des dernières heures et des derniers jours.</value></data>
+  <data name="DonationOverviewAllDonations" xml:space="preserve"><value>Voir les dons</value></data>
+  <data name="LastCompletedDonation" xml:space="preserve"><value>Dernier don terminé</value></data>
+  <data name="NoCompletedDonationsYet" xml:space="preserve"><value>Aucun don terminé pour le moment</value></data>
+  <data name="DonationsPerHour" xml:space="preserve"><value>Dons par heure</value></data>
+  <data name="DonationsPerDay" xml:space="preserve"><value>Dons par jour</value></data>
+  <data name="Last24Hours" xml:space="preserve"><value>Dernières 24 heures</value></data>
+  <data name="Last7Days" xml:space="preserve"><value>7 derniers jours</value></data>
+  <data name="HourlyDonationChartAccessibleLabel" xml:space="preserve"><value>Graphique en barres des dons terminés par heure au cours des dernières 24 heures.</value></data>
+  <data name="DailyDonationChartAccessibleLabel" xml:space="preserve"><value>Graphique en barres des dons terminés par jour au cours des 7 derniers jours.</value></data>
+  <data name="UserActivityLink" xml:space="preserve"><value>Activité des utilisateurs</value></data>
+  <data name="UserActivityDescription" xml:space="preserve"><value>Consultez les connexions, les utilisateurs inscrits et les inscriptions récentes.</value></data>
 </root>

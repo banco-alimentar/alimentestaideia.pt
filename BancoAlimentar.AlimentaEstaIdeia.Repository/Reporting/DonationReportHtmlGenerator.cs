@@ -50,6 +50,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository.Reporting
                 ["index.html"] = BuildIndexPage(snapshot, siteTitle),
                 ["campaigns.html"] = BuildCampaignsPage(snapshot, siteTitle),
                 ["campaign-evolution.html"] = BuildCampaignEvolutionPage(snapshot, siteTitle),
+                ["official-period-evolution.html"] = BuildOfficialPeriodEvolutionPage(snapshot, siteTitle),
                 ["food-banks.html"] = BuildFoodBanksPage(snapshot, siteTitle),
                 ["donors.html"] = BuildDonorsPage(snapshot, siteTitle),
                 ["products.html"] = BuildProductsPage(snapshot, siteTitle),
@@ -468,6 +469,83 @@ new Chart(document.getElementById('campaignDonationCountChart'), {{
 </script>";
 
             return WrapPage(siteTitle, "campaign-evolution.html", "Evolução", body.ToString(), script, snapshot.GeneratedAtUtc, showCampaignFilter: false, showPeriodoOficialFilter: true);
+        }
+
+        private static string BuildOfficialPeriodEvolutionPage(DonationReportSnapshot snapshot, string siteTitle)
+        {
+            IList<DonationReportOfficialPeriodDailySeries> series = snapshot.OfficialPeriodDailyEvolution
+                ?? new List<DonationReportOfficialPeriodDailySeries>();
+            int maximumDayCount = series.Select(item => item.OfficialDayCount).DefaultIfEmpty().Max();
+            string dayLabels = JsonSerializer.Serialize(
+                Enumerable.Range(1, maximumDayCount).Select(day => $"Dia {day}"),
+                JsonOptions);
+            string colorsJson = JsonSerializer.Serialize(
+                new[] { "#0068C3", "#00866A", "#E67E22", "#8E44AD", "#D64550", "#159A9C", "#6B7280", "#C0392B" },
+                JsonOptions);
+            string countDatasets = JsonSerializer.Serialize(
+                series.Select(item => new { label = item.CampaignLabel, data = item.DonationCounts }),
+                JsonOptions);
+            string amountDatasets = JsonSerializer.Serialize(
+                series.Select(item => new
+                {
+                    label = item.CampaignLabel,
+                    data = item.DonationAmounts.Select(amount => Math.Round(amount, 2)),
+                }),
+                JsonOptions);
+
+            StringBuilder body = new StringBuilder();
+            body.AppendLine("<section class=\"hero\"><h1>Evolução diária no período oficial</h1><p class=\"subtitle\">Compare cada campanha a partir do seu próprio primeiro dia oficial.</p><p class=\"meta\">São consideradas doações pagas registadas no período oficial da respetiva campanha. Dias sem doações aparecem com valor zero.</p></section>");
+            if (series.Count == 0)
+            {
+                body.AppendLine("<section class=\"card\"><p>Não existem campanhas com período oficial definido para comparar.</p></section>");
+            }
+            else
+            {
+                body.AppendLine("<section class=\"card chart-card\"><h2>Número de doações por dia oficial</h2><p>Dia 1 corresponde ao início do período oficial de cada campanha.</p><canvas id=\"officialPeriodDonationCountChart\" role=\"img\" aria-label=\"Número de doações pagas por dia oficial, por campanha\"></canvas></section>");
+                body.AppendLine("<section class=\"card chart-card\"><h2>Montante doado por dia oficial (€)</h2><p>O eixo compara o mesmo número de dia, mesmo quando as campanhas têm durações diferentes.</p><canvas id=\"officialPeriodDonationAmountChart\" role=\"img\" aria-label=\"Montante de doações pagas por dia oficial, por campanha\"></canvas></section>");
+            }
+
+            string script = series.Count == 0
+                ? string.Empty
+                : $@"
+<script>
+const officialDayLabels = {dayLabels};
+const officialCampaignColors = {colorsJson};
+const officialCountDatasets = {countDatasets}.map((dataset, index) => ({{
+  ...dataset,
+  borderColor: officialCampaignColors[index % officialCampaignColors.length],
+  backgroundColor: officialCampaignColors[index % officialCampaignColors.length],
+  tension: 0.2,
+  pointRadius: 3
+}}));
+const officialAmountDatasets = {amountDatasets}.map((dataset, index) => ({{
+  ...dataset,
+  borderColor: officialCampaignColors[index % officialCampaignColors.length],
+  backgroundColor: officialCampaignColors[index % officialCampaignColors.length],
+  tension: 0.2,
+  pointRadius: 3
+}}));
+new Chart(document.getElementById('officialPeriodDonationCountChart'), {{
+  type: 'line',
+  data: {{ labels: officialDayLabels, datasets: officialCountDatasets }},
+  options: {{ responsive: true, interaction: {{ mode: 'index', intersect: false }}, scales: {{ y: {{ beginAtZero: true, ticks: {{ precision: 0 }} }} }} }}
+}});
+new Chart(document.getElementById('officialPeriodDonationAmountChart'), {{
+  type: 'line',
+  data: {{ labels: officialDayLabels, datasets: officialAmountDatasets }},
+  options: {{ responsive: true, interaction: {{ mode: 'index', intersect: false }}, scales: {{ y: {{ beginAtZero: true }} }} }}
+}});
+</script>";
+
+            return WrapPage(
+                siteTitle,
+                "official-period-evolution.html",
+                "Evolução diária no período oficial",
+                body.ToString(),
+                script,
+                snapshot.GeneratedAtUtc,
+                showCampaignFilter: false,
+                showPeriodoOficialFilter: false);
         }
 
         private static string BuildSubscriptionCountByStatusDatasetsJson(IList<DonationReportSeriesRow> series)
@@ -1189,6 +1267,7 @@ new Chart(document.getElementById('userRegistrationCountChart'), {{
             html.Append(NavLink("index.html", "Painel", activePage));
             html.Append(NavLink("campaigns.html", "Campanhas", activePage));
             html.Append(NavLink("campaign-evolution.html", "Evolução", activePage));
+            html.Append(NavLink("official-period-evolution.html", "Período oficial", activePage));
             html.Append(NavLink("food-banks.html", "Bancos alimentares", activePage));
             html.Append(NavLink("donors.html", "Doadores", activePage));
             html.Append(NavLink("products.html", "Produtos", activePage));

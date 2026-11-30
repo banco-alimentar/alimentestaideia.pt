@@ -71,4 +71,18 @@
   <data name="FunctionExecutionReportsDescription" xml:space="preserve"><value>Consultar la última ejecución y el informe detallado de cada Azure Function.</value></data>
   <data name="ReferralsLink" xml:space="preserve"><value>Referencias</value></data>
   <data name="ReferralsDescription" xml:space="preserve"><value>Consulta las referencias activas y sus donaciones.</value></data>
+  <data name="DonationOverviewEyebrow" xml:space="preserve"><value>Actividad reciente</value></data>
+  <data name="DonationOverviewTitle" xml:space="preserve"><value>Resumen de donaciones</value></data>
+  <data name="DonationOverviewDescription" xml:space="preserve"><value>Consulta las donaciones completadas en las últimas horas y días.</value></data>
+  <data name="DonationOverviewAllDonations" xml:space="preserve"><value>Ver donaciones</value></data>
+  <data name="LastCompletedDonation" xml:space="preserve"><value>Última donación completada</value></data>
+  <data name="NoCompletedDonationsYet" xml:space="preserve"><value>Aún no hay donaciones completadas</value></data>
+  <data name="DonationsPerHour" xml:space="preserve"><value>Donaciones por hora</value></data>
+  <data name="DonationsPerDay" xml:space="preserve"><value>Donaciones por día</value></data>
+  <data name="Last24Hours" xml:space="preserve"><value>Últimas 24 horas</value></data>
+  <data name="Last7Days" xml:space="preserve"><value>Últimos 7 días</value></data>
+  <data name="HourlyDonationChartAccessibleLabel" xml:space="preserve"><value>Gráfico de barras de donaciones completadas por hora durante las últimas 24 horas.</value></data>
+  <data name="DailyDonationChartAccessibleLabel" xml:space="preserve"><value>Gráfico de barras de donaciones completadas por día durante los últimos 7 días.</value></data>
+  <data name="UserActivityLink" xml:space="preserve"><value>Actividad de usuarios</value></data>
+  <data name="UserActivityDescription" xml:space="preserve"><value>Consulta los inicios de sesión, los usuarios registrados y los registros recientes.</value></data>
 </root>

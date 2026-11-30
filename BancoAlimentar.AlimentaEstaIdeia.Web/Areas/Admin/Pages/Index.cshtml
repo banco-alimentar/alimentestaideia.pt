@@ -2,17 +2,143 @@
 @model BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages.IndexModel
 @{
     bool isSuperAdmin = User.IsInRole("SuperAdmin");
+    int hourlyMaximum = Math.Max(1, Model.HourlyDonations.Select(point => point.Count).DefaultIfEmpty().Max());
+    int dailyMaximum = Math.Max(1, Model.DailyDonations.Select(point => point.Count).DefaultIfEmpty().Max());
 }
+
+<style>
+    .donation-overview { border: 0; border-radius: 1rem; background: linear-gradient(135deg, #f3fbf8, #fff); box-shadow: 0 0.5rem 1.5rem rgba(18, 67, 54, .08); }
+    .donation-overview .donation-stat { border-radius: .8rem; background: #fff; }
+    .donation-overview .donation-stat-icon { display: inline-grid; width: 2.5rem; height: 2.5rem; place-items: center; border-radius: 50%; color: #08785d; background: #e2f4ee; }
+    .donation-overview .donation-latest { color: #145b49; }
+    .donation-overview .donation-chart { display: grid; align-items: end; gap: .35rem; height: 9rem; min-width: 42rem; padding: .5rem .25rem 0; border-bottom: 1px solid #dfe9e5; }
+    .donation-overview .donation-chart.hourly { grid-template-columns: repeat(24, minmax(.75rem, 1fr)); }
+    .donation-overview .donation-chart.daily { grid-template-columns: repeat(7, minmax(1.5rem, 1fr)); }
+    .donation-overview .donation-bar-wrap { display: flex; height: 100%; flex-direction: column; justify-content: end; align-items: center; gap: .4rem; }
+    .donation-overview .donation-bar { width: min(100%, 1.15rem); min-height: .2rem; border-radius: .4rem .4rem 0 0; background: linear-gradient(180deg, #49b88f, #08785d); transition: height .2s ease; }
+    .donation-overview .donation-axis { display: flex; justify-content: space-between; color: #718079; font-size: .75rem; }
+    .donation-overview .donation-chart-scroll { overflow-x: auto; }
+    @@media (prefers-reduced-motion: reduce) { .donation-overview .donation-bar { transition: none; } }
+</style>
 
 <h1>@Localizer["AdministrationWebSite"]</h1>
 
 <p>@Localizer["Intro"]</p>
+
+<section class="card donation-overview mb-4" aria-labelledby="donation-overview-heading">
+    <div class="card-body p-4 p-lg-5">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+            <div>
+                <p class="text-uppercase small fw-bold text-success mb-1">@Localizer["DonationOverviewEyebrow"]</p>
+                <h2 id="donation-overview-heading" class="h3 mb-1">@Localizer["DonationOverviewTitle"]</h2>
+                <p class="text-muted mb-0">@Localizer["DonationOverviewDescription"]</p>
+            </div>
+            <a class="btn btn-outline-success" asp-area="Admin" asp-page="/Donations/Index">
+                <i class="fas fa-arrow-right mr-1" aria-hidden="true"></i>@Localizer["DonationOverviewAllDonations"]
+            </a>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-12">
+                <div class="donation-stat p-3 p-md-4 d-flex align-items-center gap-3">
+                    <span class="donation-stat-icon" aria-hidden="true"><i class="fas fa-heart"></i></span>
+                    <div>
+                        <div class="small text-muted">@Localizer["LastCompletedDonation"]</div>
+                        @if (Model.LatestCompletedDonation.HasValue)
+                        {
+                            <time class="h4 donation-latest mb-0 d-block" datetime="@Model.LatestCompletedDonation.Value.ToString("O")" data-relative-time>
+                                @Model.LatestCompletedDonation.Value.ToLocalTime().ToString("g")
+                            </time>
+                            <span class="small text-muted">@Model.LatestCompletedDonation.Value.ToLocalTime().ToString("g")</span>
+                        }
+                        else
+                        {
+                            <span class="h4 donation-latest mb-0 d-block">@Localizer["NoCompletedDonationsYet"]</span>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-xl-7">
+                <section class="donation-stat p-3 p-md-4 h-100" aria-labelledby="donations-hourly-heading">
+                    <div class="d-flex justify-content-between align-items-baseline gap-2 mb-3">
+                        <h3 id="donations-hourly-heading" class="h5 mb-0">@Localizer["DonationsPerHour"]</h3>
+                        <span class="small text-muted">@Localizer["Last24Hours"]</span>
+                    </div>
+                    <div class="donation-chart-scroll">
+                        <div class="donation-chart hourly" role="list" aria-label="@Localizer["HourlyDonationChartAccessibleLabel"]">
+                            @foreach (var point in Model.HourlyDonations)
+                            {
+                                int height = point.Count == 0 ? 3 : Math.Max(12, (int)Math.Round(point.Count * 100d / hourlyMaximum));
+                                <div class="donation-bar-wrap" role="listitem" aria-label="@point.Label: @point.Count" title="@point.Label — @point.Count">
+                                    <span class="donation-bar" aria-hidden="true" style="height: @height%"></span>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                    <div class="donation-axis mt-2"><span>@Model.HourlyDonations.First().Label</span><span>@Model.HourlyDonations[6].Label</span><span>@Model.HourlyDonations[12].Label</span><span>@Model.HourlyDonations[18].Label</span><span>@Model.HourlyDonations.Last().Label</span></div>
+                </section>
+            </div>
+
+            <div class="col-12 col-xl-5">
+                <section class="donation-stat p-3 p-md-4 h-100" aria-labelledby="donations-daily-heading">
+                    <div class="d-flex justify-content-between align-items-baseline gap-2 mb-3">
+                        <h3 id="donations-daily-heading" class="h5 mb-0">@Localizer["DonationsPerDay"]</h3>
+                        <span class="small text-muted">@Localizer["Last7Days"]</span>
+                    </div>
+                    <div class="donation-chart-scroll">
+                        <div class="donation-chart daily" role="list" aria-label="@Localizer["DailyDonationChartAccessibleLabel"]">
+                            @foreach (var point in Model.DailyDonations)
+                            {
+                                int height = point.Count == 0 ? 3 : Math.Max(12, (int)Math.Round(point.Count * 100d / dailyMaximum));
+                                <div class="donation-bar-wrap" role="listitem" aria-label="@point.Label: @point.Count" title="@point.Label — @point.Count">
+                                    <span class="donation-bar" aria-hidden="true" style="height: @height%"></span>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                    <div class="donation-axis mt-2">
+                        @foreach (var point in Model.DailyDonations)
+                        {
+                            <span>@point.Label</span>
+                        }
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+    (() => {
+        const element = document.querySelector('[data-relative-time]');
+        if (!element) return;
+
+        const completedAt = new Date(element.dateTime);
+        const locale = document.documentElement.lang || navigator.language;
+        const relative = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+        const units = [
+            ['year', 31536000], ['month', 2592000], ['week', 604800],
+            ['day', 86400], ['hour', 3600], ['minute', 60], ['second', 1]
+        ];
+
+        const update = () => {
+            const seconds = Math.round((completedAt.getTime() - Date.now()) / 1000);
+            const [unit, length] = units.find(([, size]) => Math.abs(seconds) >= size) || units[units.length - 1];
+            element.textContent = relative.format(Math.round(seconds / length), unit);
+        };
+
+        update();
+        window.setInterval(update, 60000);
+    })();
+</script>
 
 <section class="mb-4" aria-labelledby="daily-operations-heading">
     <h2 id="daily-operations-heading">@Localizer["DailyOperationsSectionTitle"]</h2>
     <ul class="row list-unstyled">
         <partial name="Shared/_AdminNavItem" view-data='new ViewDataDictionary(ViewData) { { "Icon", "fa-file-invoice" }, { "Page", "./CancelInvoice" }, { "Text", Localizer["CancelInvoiceLink"].Value }, { "Description", Localizer["CancelInvoiceDescription"].Value } }' />
         <partial name="Shared/_AdminNavItem" view-data='new ViewDataDictionary(ViewData) { { "Icon", "fa-hand-holding-heart" }, { "Page", "./Donations/Index" }, { "Text", Localizer["DonationsLink"].Value }, { "Description", Localizer["DonationsDescription"].Value } }' />
+        <partial name="Shared/_AdminNavItem" view-data='new ViewDataDictionary(ViewData) { { "Icon", "fa-user-clock" }, { "Page", "./UserActivity" }, { "Text", Localizer["UserActivityLink"].Value }, { "Description", Localizer["UserActivityDescription"].Value } }' />
         <partial name="Shared/_AdminNavItem" view-data='new ViewDataDictionary(ViewData) { { "Icon", "fa-link" }, { "Page", "./Referrals/Index" }, { "Text", Localizer["ReferralsLink"].Value }, { "Description", Localizer["ReferralsDescription"].Value } }' />
         <partial name="Shared/_AdminNavItem" view-data='new ViewDataDictionary(ViewData) { { "Icon", "fa-search-dollar" }, { "Page", "./SearchEasypay" }, { "Text", Localizer["SearchEasypayLink"].Value }, { "Description", Localizer["SearchEasypayDescription"].Value } }' />
         <partial name="Shared/_AdminNavItem" view-data='new ViewDataDictionary(ViewData) { { "Icon", "fa-sync-alt" }, { "Page", "./Subscriptions/Index" }, { "Text", Localizer["SubscriptionsLink"].Value }, { "Description", Localizer["SubscriptionsDescription"].Value } }' />

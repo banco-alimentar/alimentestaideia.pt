@@ -117,6 +117,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository
 
             snapshot.Summary = this.BuildSummary(allCampaignDonations, allItems);
             snapshot.DailyTrend = this.BuildDailyTrend(allCampaignDonations);
+            snapshot.OfficialPeriodDailyEvolution = this.BuildOfficialPeriodDailyEvolution(allCampaignDonations, campaigns);
             snapshot.Campaigns = this.BuildCampaignRows(allCampaignDonations);
             snapshot.Donors = this.BuildDonorsByCampaignAndFoodBank(allCampaignDonations);
             snapshot.FoodBanks = this.BuildFoodBankRows(allCampaignDonations, allItems, snapshot.Summary.TotalPaidAmount);
@@ -982,6 +983,63 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository
                     Date = g.Key,
                     PaidAmount = g.Sum(d => d.DonationAmount),
                     PaidCount = g.Count(),
+                })
+                .ToList();
+        }
+
+        private IList<DonationReportOfficialPeriodDailySeries> BuildOfficialPeriodDailyEvolution(
+            List<DonationProjection> donations,
+            List<Campaign> campaigns)
+        {
+            Dictionary<int, List<DonationProjection>> paidOfficialDonations = donations
+                .Where(donation => donation.PaymentStatus == PaymentStatus.Payed
+                    && donation.PeriodoOficial
+                    && donation.CampaignId.HasValue)
+                .GroupBy(donation => donation.CampaignId.Value)
+                .ToDictionary(group => group.Key, group => group.ToList());
+
+            return campaigns
+                .Where(campaign => !campaign.IsDefaultCampaign && campaign.ReportEnd.Date >= campaign.Start.Date)
+                .OrderBy(campaign => campaign.Start)
+                .ThenBy(campaign => campaign.Number, StringComparer.OrdinalIgnoreCase)
+                .Select(campaign =>
+                {
+                    int officialDayCount = (campaign.ReportEnd.Date - campaign.Start.Date).Days + 1;
+                    paidOfficialDonations.TryGetValue(campaign.Id, out List<DonationProjection> campaignDonations);
+                    campaignDonations ??= new List<DonationProjection>();
+
+                    Dictionary<int, List<DonationProjection>> donationsByOfficialDay = campaignDonations
+                        .Select(donation => new
+                        {
+                            Donation = donation,
+                            LocalDate = donation.DonationDate.Kind == DateTimeKind.Utc
+                                ? donation.DonationDate.ToLocalTime().Date
+                                : donation.DonationDate.Date,
+                        })
+                        .Select(item => new
+                        {
+                            item.Donation,
+                            Day = (item.LocalDate - campaign.Start.Date).Days + 1,
+                        })
+                        .Where(item => item.Day >= 1 && item.Day <= officialDayCount)
+                        .GroupBy(item => item.Day)
+                        .ToDictionary(group => group.Key, group => group.Select(item => item.Donation).ToList());
+
+                    return new DonationReportOfficialPeriodDailySeries
+                    {
+                        CampaignLabel = campaign.Number,
+                        OfficialDayCount = officialDayCount,
+                        DonationCounts = Enumerable.Range(1, officialDayCount)
+                            .Select(day => donationsByOfficialDay.TryGetValue(day, out List<DonationProjection> dayDonations)
+                                ? dayDonations.Count
+                                : 0)
+                            .ToList(),
+                        DonationAmounts = Enumerable.Range(1, officialDayCount)
+                            .Select(day => donationsByOfficialDay.TryGetValue(day, out List<DonationProjection> dayDonations)
+                                ? dayDonations.Sum(donation => donation.DonationAmount)
+                                : 0d)
+                            .ToList(),
+                    };
                 })
                 .ToList();
         }

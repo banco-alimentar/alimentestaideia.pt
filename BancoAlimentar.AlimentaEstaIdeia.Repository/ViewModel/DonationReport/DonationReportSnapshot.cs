@@ -50,6 +50,12 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository.ViewModel.DonationReport
         public IList<DonationReportDailyPoint> DailyTrend { get; set; } = new List<DonationReportDailyPoint>();
 
         /// <summary>
+        /// Gets or sets daily donation counts and amounts by official campaign day.
+        /// </summary>
+        public IList<DonationReportOfficialPeriodDailySeries> OfficialPeriodDailyEvolution { get; set; } =
+            new List<DonationReportOfficialPeriodDailySeries>();
+
+        /// <summary>
         /// Gets or sets per-campaign metrics (all campaigns, not only active).
         /// </summary>
         public IList<DonationReportCampaignRow> Campaigns { get; set; } = new List<DonationReportCampaignRow>();
