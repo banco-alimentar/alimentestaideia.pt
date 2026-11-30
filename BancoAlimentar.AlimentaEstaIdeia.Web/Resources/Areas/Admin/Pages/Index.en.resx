@@ -76,6 +76,7 @@
   <data name="DonationOverviewEyebrow" xml:space="preserve"><value>Recent activity</value></data>
   <data name="DonationOverviewTitle" xml:space="preserve"><value>Donation overview</value></data>
   <data name="DonationOverviewDescription" xml:space="preserve"><value>Track completed donations over the last few hours and days.</value></data>
+  <data name="DonationOverviewToggleHint" xml:space="preserve"><value>Show/hide</value></data>
   <data name="DonationOverviewAllDonations" xml:space="preserve"><value>View donations</value></data>
   <data name="LastCompletedDonation" xml:space="preserve"><value>Last completed donation</value></data>
   <data name="NoCompletedDonationsYet" xml:space="preserve"><value>No completed donations yet</value></data>

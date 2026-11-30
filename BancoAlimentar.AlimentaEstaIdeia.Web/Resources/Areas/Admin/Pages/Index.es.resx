@@ -74,6 +74,7 @@
   <data name="DonationOverviewEyebrow" xml:space="preserve"><value>Actividad reciente</value></data>
   <data name="DonationOverviewTitle" xml:space="preserve"><value>Resumen de donaciones</value></data>
   <data name="DonationOverviewDescription" xml:space="preserve"><value>Consulta las donaciones completadas en las últimas horas y días.</value></data>
+  <data name="DonationOverviewToggleHint" xml:space="preserve"><value>Mostrar/ocultar</value></data>
   <data name="DonationOverviewAllDonations" xml:space="preserve"><value>Ver donaciones</value></data>
   <data name="LastCompletedDonation" xml:space="preserve"><value>Última donación completada</value></data>
   <data name="NoCompletedDonationsYet" xml:space="preserve"><value>Aún no hay donaciones completadas</value></data>

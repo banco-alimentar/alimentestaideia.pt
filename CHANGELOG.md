@@ -18,6 +18,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - **Decision:** Support explicit filtered selection, per-group recommendation previews, a complete batch dry run, typed database confirmation, and sequential per-group applies that stop on the first failure. Preserve manual and deferred decisions; keep EF migrations in the normal deployment workflow.
   - **Rollout:** Run the updated local tool against a restored copy first. Before applying to each target tenant, back up, pause writers, review recommendations and follow-ups, and dry-run the exact selected batch. Earlier commits remain after a later failure; verify per-group results and audit history before retrying. No schema migration is introduced.
 
+### Changed
+- Exclude administrator accounts from login totals and login activity in [UserActivity.cshtml.cs](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/UserActivity.cshtml.cs).
+  - **Context:** Administrator sign-ins were included in the `/Admin/UserActivity` login metrics.
+  - **Options considered:** Exclude only the `Admin` role or exclude both `Admin` and `SuperAdmin` roles.
+  - **Decision:** Exclude users in either administrator role from login metrics while keeping registration metrics unchanged.
+  - **Rollout:** Deploy the web application. No schema migration is required.
+
 ### Fixed
 - Restored the Release build for [CleanProdHarden batch review](BancoAlimentar.AlimentaEstaIdeia.Tools.CleanProdHarden/Components/Shared/BatchReview.razor).
   - **Context:** Azure DevOps reported `CS0246` because the component caught an undefined `WorkflowException`.
