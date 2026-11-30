@@ -12,6 +12,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - **Options considered:** Add another login-only static report, or use the existing login event and registration records for the admin view while extending the existing static report generator for campaign-day comparisons.
   - **Decision:** Add the login view to `/Admin` and add a linked static report page with separate daily count and amount charts, aligned from each campaign's official start date.
   - **Rollout:** No schema migration is needed. Regenerate and publish the donation report to include the new `/report/official-period-evolution.html` page.
+- Add localized [not-found and server-error pages](BancoAlimentar.AlimentaEstaIdeia.Web/Pages/NotFound.cshtml) that use the site layout.
+  - **Context:** Missing pages returned a generic status body, and the exception page showed Portuguese-only text.
+  - **Options considered:** Keep the default status response, or render localized Razor pages inside the existing site layout.
+  - **Decision:** Re-execute empty error responses through `/NotFound`, localize the 404 and `/Error` pages for the supported cultures, and retain the request ID without displaying exception details.
+  - **Rollout:** Deploy the web application. No schema migration is required.
 - Added confidence-filtered batch payment reconciliation to [CleanProdHarden](BancoAlimentar.AlimentaEstaIdeia.Tools.CleanProdHarden/Components/Pages/Groups.razor), with a [batch review panel](BancoAlimentar.AlimentaEstaIdeia.Tools.CleanProdHarden/Components/Shared/BatchReview.razor) and [workflow guidance](Documentation/CleanProdHarden-Tool.md).
   - **Context:** Reviewing duplicate EasyPay payment groups one at a time is repetitive when several share the same pattern and confidence.
   - **Options considered:** Apply one action to every selected group, run an all-or-nothing transaction, automatically execute EF migrations, or reuse each group's recommended decision and existing transaction/audit checks.

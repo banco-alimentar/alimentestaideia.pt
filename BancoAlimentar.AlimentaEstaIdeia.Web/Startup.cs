@@ -159,7 +159,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web
             IHttpContextAccessor httpContextAccessor)
         {
             ConfigureExceptionHandling(app, env);
-            app.UseStatusCodePages();
+            app.UseStatusCodePagesWithReExecute("/NotFound");
             app.UseSession();
             RequestLocalizationOptions localizationOptions = app.ApplicationServices
                 .GetRequiredService<IOptions<RequestLocalizationOptions>>()
