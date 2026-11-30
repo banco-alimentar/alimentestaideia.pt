@@ -31,6 +31,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Function.Tests
             Assert.Contains("campaigns.html", pages.Keys);
             Assert.Contains("donors.html", pages.Keys);
             Assert.Contains("campaign-evolution.html", pages.Keys);
+            Assert.Contains("official-period-evolution.html", pages.Keys);
             Assert.Contains("food-banks.html", pages.Keys);
             Assert.Contains("products.html", pages.Keys);
             Assert.Contains("payments.html", pages.Keys);
@@ -39,6 +40,14 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Function.Tests
             Assert.Contains("user-logins.html", pages.Keys);
             Assert.Contains("timing.html", pages.Keys);
             Assert.Contains("cross-analysis.html", pages.Keys);
+            foreach (KeyValuePair<string, string> page in pages)
+            {
+                if (page.Key.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
+                {
+                    Assert.Contains("href=\"official-period-evolution.html\"", page.Value);
+                }
+            }
+
             Assert.Contains("styles.css", pages.Keys);
             Assert.Contains("report-data.json", pages.Keys);
             Assert.Contains("report-filters.js", pages.Keys);
