@@ -7,10 +7,10 @@
 .site-error-card {
     width: min(100%, 48rem);
     padding: clamp(2rem, 6vw, 4rem);
-    border: 1px solid #e1eee9;
+    border: 1px solid #dce5ee;
     border-radius: 1.25rem;
-    background: linear-gradient(145deg, #f2faf7 0%, #fff 70%);
-    box-shadow: 0 1rem 3rem rgba(18, 67, 54, .1);
+    background: linear-gradient(145deg, #f1f7fc 0%, #fff 70%);
+    box-shadow: 0 1rem 3rem rgba(27, 78, 117, .1);
     text-align: center;
 }
 
@@ -21,14 +21,14 @@
     margin: 0 auto 1.25rem;
     place-items: center;
     border-radius: 50%;
-    background: #e2f4ee;
-    color: #08785d;
+    background: #e6f1fa;
+    color: #005ea8;
     font-size: 1.75rem;
 }
 
 .site-error-code {
     margin-bottom: .5rem;
-    color: #08785d;
+    color: #005ea8;
     font-size: clamp(3rem, 12vw, 5rem);
     font-weight: 800;
     letter-spacing: -.06em;
@@ -36,7 +36,7 @@
 }
 
 .site-error-card h1 {
-    color: #145b49;
+    color: #17324d;
     font-size: clamp(1.6rem, 4vw, 2.25rem);
     font-weight: 700;
 }
@@ -44,13 +44,13 @@
 .site-error-message {
     max-width: 36rem;
     margin: 0 auto 1.75rem;
-    color: #53635c;
+    color: #526579;
     font-size: 1.05rem;
 }
 
 .site-error-request-id {
     margin: -.5rem 0 1.5rem;
-    color: #718079;
+    color: #71818a;
     font-size: .875rem;
 }
 
@@ -67,4 +67,14 @@
 
 .site-error-actions .btn {
     min-width: 10rem;
+}
+
+.site-error-actions .btn-outline-primary {
+    color: #005ea8;
+    border-color: #005ea8;
+}
+
+.site-error-actions .btn-outline-primary:hover {
+    color: #fff;
+    background-color: #005ea8;
 }

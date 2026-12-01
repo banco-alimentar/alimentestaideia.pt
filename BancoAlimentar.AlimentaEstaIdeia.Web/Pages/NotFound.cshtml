@@ -1,7 +1,7 @@
 ﻿@page
+@model NotFoundModel
 @{
     ViewData["Title"] = Localizer["Title"];
-    Context.Response.StatusCode = 404;
 }
 
 @section Css {
@@ -15,8 +15,8 @@
         <h1 id="not-found-heading">@Localizer["Heading"]</h1>
         <p class="site-error-message">@Localizer["Message"]</p>
         <div class="site-error-actions">
-            <a class="btn btn-success" asp-page="/Index">@Localizer["HomeLink"]</a>
-            <a class="btn btn-outline-success" asp-page="/Donation">@Localizer["DonationLink"]</a>
+            <a class="btn btn-primary" asp-page="/Index">@Localizer["HomeLink"]</a>
+            <a class="btn btn-outline-primary" asp-page="/Donation">@Localizer["DonationLink"]</a>
         </div>
     </div>
 </section>
