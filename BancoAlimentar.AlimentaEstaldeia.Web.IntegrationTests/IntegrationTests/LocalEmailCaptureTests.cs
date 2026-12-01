@@ -90,8 +90,9 @@ namespace BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests.IntegrationTests
             response.EnsureSuccessStatusCode();
             string html = await response.Content.ReadAsStringAsync();
             Assert.Contains("Input_Email", html);
-            Assert.Equal(!captureEnabled, html.Contains("js.monitor.azure.com", StringComparison.Ordinal));
-            Assert.Equal(!captureEnabled, html.Contains("n.trackPageView", StringComparison.Ordinal));
+            bool telemetryExpected = !captureEnabled && !webFactory.Services.GetRequiredService<IWebHostEnvironment>().IsDevelopment();
+            Assert.Equal(telemetryExpected, html.Contains("js.monitor.azure.com", StringComparison.Ordinal));
+            Assert.Equal(telemetryExpected, html.Contains("n.trackPageView", StringComparison.Ordinal));
         }
 
         /// <summary>Capture mode suppresses requests even when telemetry credentials are inherited.</summary>

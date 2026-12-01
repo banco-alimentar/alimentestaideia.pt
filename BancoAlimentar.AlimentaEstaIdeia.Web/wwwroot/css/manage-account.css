@@ -196,6 +196,18 @@
     border-radius: .75rem;
 }
 
+.account-manage .text-success,
+.account-manage .text-primary {
+    color: var(--account-blue) !important;
+}
+
+.account-manage .alert-success,
+.account-manage .account-manage-success {
+    color: #004e8c;
+    border-color: #c5dcf0;
+    background-color: #e7f1fc;
+}
+
 .account-manage-content .text-muted {
     color: var(--account-muted) !important;
 }

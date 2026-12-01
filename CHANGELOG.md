@@ -7,16 +7,43 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Move homepage image management to [its own admin page](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/HomepageImage/Index.cshtml), add responsive WebP image variants, and serve them through the [homepage](BancoAlimentar.AlimentaEstaIdeia.Web/Pages/Index.cshtml).
+  - **Context:** Homepage image management was part of campaign administration, and the homepage served a single PNG regardless of screen size.
+  - **Options considered:** Keep using the original upload, use ImageSharp, or use the already-versioned SkiaSharp dependency with platform runtime assets.
+  - **Decision:** Use SkiaSharp 4.157.0 to generate 480, 768, and 1200 px WebP variants on upload. ImageSharp's Release build requires a license key, so it is unsuitable for this project without licensing setup. Retain the original file for history and previews, and generate variants on demand for previously uploaded images.
+  - **Rollout:** Deploy the web application. No schema migration is required; stored image files and version history remain compatible.
 - Add an admin login and registration activity dashboard and a campaign day comparison for official-period donations in [UserActivity.cshtml](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/UserActivity.cshtml), [DonationReportRepository.cs](BancoAlimentar.AlimentaEstaIdeia.Repository/DonationReportRepository.cs), and [DonationReportHtmlGenerator.cs](BancoAlimentar.AlimentaEstaIdeia.Repository/Reporting/DonationReportHtmlGenerator.cs).
   - **Context:** The admin overview did not show login activity, and the static report did not compare paid donations by each campaign's official-period day.
   - **Options considered:** Add another login-only static report, or use the existing login event and registration records for the admin view while extending the existing static report generator for campaign-day comparisons.
   - **Decision:** Add the login view to `/Admin` and add a linked static report page with separate daily count and amount charts, aligned from each campaign's official start date.
   - **Rollout:** No schema migration is needed. Regenerate and publish the donation report to include the new `/report/official-period-evolution.html` page.
+- Add localized [not-found and server-error pages](BancoAlimentar.AlimentaEstaIdeia.Web/Pages/NotFound.cshtml) that use the site layout.
+  - **Context:** Missing pages returned a generic status body, and the exception page showed Portuguese-only text.
+  - **Options considered:** Keep the default status response, or render localized Razor pages inside the existing site layout.
+  - **Decision:** Re-execute empty error responses through `/NotFound`, localize the 404 and `/Error` pages for the supported cultures, and retain the request ID without displaying exception details.
+  - **Rollout:** Deploy the web application. No schema migration is required.
 - Added confidence-filtered batch payment reconciliation to [CleanProdHarden](BancoAlimentar.AlimentaEstaIdeia.Tools.CleanProdHarden/Components/Pages/Groups.razor), with a [batch review panel](BancoAlimentar.AlimentaEstaIdeia.Tools.CleanProdHarden/Components/Shared/BatchReview.razor) and [workflow guidance](Documentation/CleanProdHarden-Tool.md).
   - **Context:** Reviewing duplicate EasyPay payment groups one at a time is repetitive when several share the same pattern and confidence.
   - **Options considered:** Apply one action to every selected group, run an all-or-nothing transaction, automatically execute EF migrations, or reuse each group's recommended decision and existing transaction/audit checks.
   - **Decision:** Support explicit filtered selection, per-group recommendation previews, a complete batch dry run, typed database confirmation, and sequential per-group applies that stop on the first failure. Preserve manual and deferred decisions; keep EF migrations in the normal deployment workflow.
   - **Rollout:** Run the updated local tool against a restored copy first. Before applying to each target tenant, back up, pause writers, review recommendations and follow-ups, and dry-run the exact selected batch. Earlier commits remain after a later failure; verify per-group results and audit history before retrying. No schema migration is introduced.
+
+### Changed
+- Start Mailpit automatically for local Selenium runs in [test-selenium.sh](scripts/test-selenium.sh), and document the behavior in [Local-Email-Tests.md](Documentation/Local-Email-Tests.md).
+  - **Context:** Local browser tests failed when Mailpit was not already running on the expected loopback ports.
+  - **Options considered:** Require users to start and stop Mailpit manually, or let the runner own its lifecycle while preserving an already-running local catcher.
+  - **Decision:** For `local` and `local-email`, reuse a responding Mailpit instance; otherwise start the installed `mailpit` command, wait for its API, and stop only that process after the test run. Keep `offline` and `developer` runs independent of local Mailpit.
+  - **Rollout:** Install Mailpit once (`brew install mailpit` on macOS), then use the existing Selenium runner commands. No schema migration is required.
+- Exclude administrator accounts from login totals and login activity in [UserActivity.cshtml.cs](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/UserActivity.cshtml.cs).
+  - **Context:** Administrator sign-ins were included in the `/Admin/UserActivity` login metrics.
+  - **Options considered:** Exclude only the `Admin` role or exclude both `Admin` and `SuperAdmin` roles.
+  - **Decision:** Exclude users in either administrator role from login metrics while keeping registration metrics unchanged.
+  - **Rollout:** Deploy the web application. No schema migration is required.
+- Improve first-party asset delivery in the [shared layouts](BancoAlimentar.AlimentaEstaIdeia.Web/Pages/Shared/_Layout.cshtml) and [static-file middleware](BancoAlimentar.AlimentaEstaIdeia.Web/Startup.cs).
+  - **Context:** Lighthouse reported missing cache lifetimes, render-blocking stylesheets and fonts, and no compression for large CSS assets. Edge also reported that page unload handlers were disallowed.
+  - **Options considered:** Compress every HTTPS response, including personalized HTML, or compress static text assets and leave dynamic HTML uncompressed; load every stylesheet on all pages or only load page-specific styles where needed; retain or disable unload-based page-visit timing.
+  - **Decision:** Keep one-year private immutable caching for versioned static assets and one-hour private caching otherwise. Compress static CSS, JavaScript, JSON, SVG, and XML with Brotli or gzip; leave dynamic HTML uncompressed to avoid HTTPS compression side-channel risks. Load Google Fonts asynchronously and only load page-specific styles where needed. Keep Application Insights out of Development and disable its unload-based page-visit timer.
+  - **Rollout:** Deploy the web application and rerun Lighthouse in Edge. No schema migration is required.
 
 ### Fixed
 - Restored the Release build for [CleanProdHarden batch review](BancoAlimentar.AlimentaEstaIdeia.Tools.CleanProdHarden/Components/Shared/BatchReview.razor).

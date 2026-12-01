@@ -9,11 +9,11 @@
 <ul class="navbar-nav">
     @if (SignInManager.IsSignedIn(User))
     {
-        @if (User.FindFirst("urn:google:picture") != null)
+        @if (System.Uri.TryCreate(User.FindFirst("urn:google:picture")?.Value, System.UriKind.Absolute, out var pictureUri) && pictureUri.Scheme == System.Uri.UriSchemeHttps)
         {
             <li class="nav-item">
 
-                <img style="max-height:50px;" src="@User.FindFirst("urn:google:picture").Value" />
+                <img style="max-height:50px;" src="@pictureUri" />
 
             </li>
         }

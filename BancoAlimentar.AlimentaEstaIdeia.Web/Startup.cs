@@ -8,6 +8,8 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web
 {
     using System;
     using System.Globalization;
+    using System.IO;
+    using System.IO.Compression;
     using System.Threading.Tasks;
     using Azure.Identity;
     using BancoAlimentar.AlimentaEstaIdeia.Common.Services;
@@ -37,6 +39,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web
     using Microsoft.AspNetCore.Localization;
     using Microsoft.AspNetCore.Mvc.Razor;
     using Microsoft.AspNetCore.Mvc.ViewFeatures;
+    using Microsoft.AspNetCore.ResponseCompression;
     using Microsoft.EntityFrameworkCore;
     using Microsoft.Extensions.Configuration;
     using Microsoft.Extensions.DependencyInjection;
@@ -100,6 +103,30 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web
             services.AddScoped<IFunctionExecutionTriggerClient, AzureStorageQueueFunctionExecutionTriggerClient>();
 
             services.AddAntiforgery();
+            services.AddResponseCompression(options =>
+            {
+                options.EnableForHttps = true;
+                options.Providers.Add<BrotliCompressionProvider>();
+                options.Providers.Add<GzipCompressionProvider>();
+                options.MimeTypes = new[]
+                {
+                    "text/css",
+                    "text/javascript",
+                    "application/javascript",
+                    "application/json",
+                    "image/svg+xml",
+                    "application/xml",
+                    "text/xml",
+                };
+            });
+            services.Configure<BrotliCompressionProviderOptions>(options =>
+            {
+                options.Level = CompressionLevel.Fastest;
+            });
+            services.Configure<GzipCompressionProviderOptions>(options =>
+            {
+                options.Level = CompressionLevel.Fastest;
+            });
             services.AddSingleton<IAppVersionService, AppVersionService>();
             services.Configure<DonationExperimentOptions>(
                 this.Configuration.GetSection(DonationExperimentOptions.SectionName));
@@ -159,7 +186,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web
             IHttpContextAccessor httpContextAccessor)
         {
             ConfigureExceptionHandling(app, env);
-            app.UseStatusCodePages();
+            app.UseStatusCodePagesWithReExecute("/NotFound");
             app.UseSession();
             RequestLocalizationOptions localizationOptions = app.ApplicationServices
                 .GetRequiredService<IOptions<RequestLocalizationOptions>>()
@@ -176,6 +203,9 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web
             app.Use(RewriteReportPathsAsync);
             app.UseDoarMultitenancy();
             app.UseMiddleware<HomepageImageMiddleware>();
+            app.UseWhen(
+                context => IsCompressibleStaticAssetRequest(context),
+                branch => branch.UseResponseCompression());
             ConfigureStaticFiles(app, env, httpContextAccessor);
             app.UseRouting();
             app.UseCors(azureWebSiteOrigin);
@@ -303,8 +333,22 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web
                 OnPrepareResponse = responseContext =>
                 {
                     _ = responseContext.Context.GetTenant();
+                    bool hasVersionedUrl = responseContext.Context.Request.Query.ContainsKey("v");
+                    responseContext.Context.Response.Headers["Cache-Control"] = hasVersionedUrl
+                        ? "private, max-age=31536000, immutable"
+                        : "private, max-age=3600";
                 },
             });
+        }
+
+        private bool IsCompressibleStaticAssetRequest(HttpContext context)
+        {
+            string extension = Path.GetExtension(context.Request.Path.Value ?? string.Empty);
+            return extension.Equals(".css", StringComparison.OrdinalIgnoreCase)
+                || extension.Equals(".js", StringComparison.OrdinalIgnoreCase)
+                || extension.Equals(".json", StringComparison.OrdinalIgnoreCase)
+                || extension.Equals(".svg", StringComparison.OrdinalIgnoreCase)
+                || extension.Equals(".xml", StringComparison.OrdinalIgnoreCase);
         }
 
         private async Task HandleSlotSwapWarmupAsync(HttpContext context, Func<Task> next)

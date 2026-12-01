@@ -79,7 +79,11 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages
             DateTime hourlyStart = currentHour.AddHours(-23);
             DateTime dailyStart = currentDay.AddDays(-6);
 
-            IQueryable<UserLoginEvent> loginEvents = this.dbContext.UserLoginEvents.AsNoTracking();
+            IQueryable<UserLoginEvent> loginEvents = this.dbContext.UserLoginEvents
+                .AsNoTracking()
+                .Where(login => !login.User.UserRoles.Any(userRole =>
+                    userRole.Role.Name == nameof(UserRoles.Admin)
+                    || userRole.Role.Name == nameof(UserRoles.SuperAdmin)));
             IQueryable<WebUser> registeredUsers = this.dbContext.Users
                 .AsNoTracking()
                 .Where(user => !user.IsAnonymous);

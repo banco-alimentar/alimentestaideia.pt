@@ -1,21 +1,28 @@
 ﻿@page
 @model ErrorModel
 @{
-    ViewData["Title"] = "Erro";
+    ViewData["Title"] = Localizer["Title"];
 }
 
-<h1 class="text-danger">Ops!</h1>
-<h2 class="text-danger">Lamentamos mas ocorreu um erro</h2>
-<h3>@Model.ErrorMsg</h3>
-
-
-@if (Model.ShowRequestId)
-{
-    <p>
-        <code>@Model.RequestId</code>
-    </p>
+@section Css {
+    <link rel="stylesheet" href="~/css/error-pages.css" asp-append-version="true" />
 }
 
+<section class="site-error-page" aria-labelledby="server-error-heading">
+    <div class="site-error-card">
+        <div class="site-error-mark" aria-hidden="true"><i class="fas fa-exclamation-circle"></i></div>
+        <p class="site-error-code">@Localizer["ErrorCode"]</p>
+        <h1 id="server-error-heading">@Localizer["Heading"]</h1>
+        <p class="site-error-message">@Localizer["Message"]</p>
 
+        @if (Model.ShowRequestId)
+        {
+            <p class="site-error-request-id"><span>@Localizer["RequestId"]</span> <code>@Model.RequestId</code></p>
+        }
 
-
+        <div class="site-error-actions">
+            <a class="btn btn-primary" asp-page="/Index">@Localizer["HomeLink"]</a>
+            <a class="btn btn-outline-primary" asp-page="/Donation">@Localizer["DonationLink"]</a>
+        </div>
+    </div>
+</section>

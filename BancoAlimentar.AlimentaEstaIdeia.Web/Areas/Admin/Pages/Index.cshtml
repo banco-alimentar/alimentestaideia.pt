@@ -4,36 +4,60 @@
     bool isSuperAdmin = User.IsInRole("SuperAdmin");
     int hourlyMaximum = Math.Max(1, Model.HourlyDonations.Select(point => point.Count).DefaultIfEmpty().Max());
     int dailyMaximum = Math.Max(1, Model.DailyDonations.Select(point => point.Count).DefaultIfEmpty().Max());
+    double hourlyMidpoint = hourlyMaximum / 2d;
+    double dailyMidpoint = dailyMaximum / 2d;
 }
 
 <style>
-    .donation-overview { border: 0; border-radius: 1rem; background: linear-gradient(135deg, #f3fbf8, #fff); box-shadow: 0 0.5rem 1.5rem rgba(18, 67, 54, .08); }
+    .donation-overview { border: 0; border-radius: 1rem; background: linear-gradient(135deg, #f1f7fc, #fff); box-shadow: 0 0.5rem 1.5rem rgba(27, 78, 117, .08); }
     .donation-overview .donation-stat { border-radius: .8rem; background: #fff; }
-    .donation-overview .donation-stat-icon { display: inline-grid; width: 2.5rem; height: 2.5rem; place-items: center; border-radius: 50%; color: #08785d; background: #e2f4ee; }
-    .donation-overview .donation-latest { color: #145b49; }
-    .donation-overview .donation-chart { display: grid; align-items: end; gap: .35rem; height: 9rem; min-width: 42rem; padding: .5rem .25rem 0; border-bottom: 1px solid #dfe9e5; }
-    .donation-overview .donation-chart.hourly { grid-template-columns: repeat(24, minmax(.75rem, 1fr)); }
-    .donation-overview .donation-chart.daily { grid-template-columns: repeat(7, minmax(1.5rem, 1fr)); }
+    .donation-overview .donation-stat-icon { display: inline-grid; width: 2.5rem; height: 2.5rem; place-items: center; border-radius: 50%; color: #005ea8; background: #e6f1fa; }
+    .donation-overview .donation-latest { color: #005ea8; }
+    .donation-overview > summary { list-style: none; cursor: pointer; }
+    .donation-overview > summary::-webkit-details-marker { display: none; }
+    .donation-overview .donation-overview-toggle { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+    .donation-overview .donation-overview-toggle-icon { display: inline-flex; align-items: center; gap: .5rem; flex-shrink: 0; color: #005ea8; }
+    .donation-overview .donation-overview-toggle-icon i { transition: transform .2s ease; }
+    .donation-overview[open] .donation-overview-toggle-icon i { transform: rotate(180deg); }
+    .donation-overview .donation-chart-layout { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .5rem; }
+    .donation-overview .donation-y-axis { display: flex; height: 9rem; flex-direction: column; justify-content: space-between; padding: .35rem 0 0; color: #71818a; font-size: .7rem; line-height: 1; text-align: right; }
+    .donation-overview .donation-chart { display: grid; align-items: end; gap: clamp(.1rem, .55vw, .35rem); height: 9rem; min-width: 0; padding: .35rem .15rem 0; border-bottom: 1px solid #dce5ee; background-image: linear-gradient(to bottom, #e7eef5 1px, transparent 1px); background-size: 100% 50%; }
+    .donation-overview .donation-chart.hourly { grid-template-columns: repeat(24, minmax(0, 1fr)); }
+    .donation-overview .donation-chart.daily { grid-template-columns: repeat(7, minmax(0, 1fr)); }
     .donation-overview .donation-bar-wrap { display: flex; height: 100%; flex-direction: column; justify-content: end; align-items: center; gap: .4rem; }
-    .donation-overview .donation-bar { width: min(100%, 1.15rem); min-height: .2rem; border-radius: .4rem .4rem 0 0; background: linear-gradient(180deg, #49b88f, #08785d); transition: height .2s ease; }
-    .donation-overview .donation-axis { display: flex; justify-content: space-between; color: #718079; font-size: .75rem; }
-    .donation-overview .donation-chart-scroll { overflow-x: auto; }
-    @@media (prefers-reduced-motion: reduce) { .donation-overview .donation-bar { transition: none; } }
+    .donation-overview .donation-bar { width: min(100%, 1.15rem); min-height: .2rem; border-radius: .4rem .4rem 0 0; background: linear-gradient(180deg, #4b9bd1, #005ea8); transition: height .2s ease; }
+    .donation-overview .donation-axis { display: flex; justify-content: space-between; margin-left: 2.5rem; color: #71818a; font-size: .75rem; }
+    .donation-overview .btn-outline-primary { color: #005ea8; border-color: #005ea8; }
+    .donation-overview .btn-outline-primary:hover { color: #fff; background: #005ea8; }
+    @@media (max-width: 575.98px) {
+        .donation-overview .donation-overview-toggle { gap: .5rem; }
+        .donation-overview .donation-overview-toggle-icon span { display: none; }
+        .donation-overview .donation-chart-layout { grid-template-columns: 1.6rem minmax(0, 1fr); gap: .35rem; }
+        .donation-overview .donation-chart.hourly { gap: .08rem; }
+        .donation-overview .donation-axis { margin-left: 1.95rem; }
+    }
+    @@media (prefers-reduced-motion: reduce) { .donation-overview .donation-bar, .donation-overview .donation-overview-toggle-icon i { transition: none; } }
 </style>
 
 <h1>@Localizer["AdministrationWebSite"]</h1>
 
 <p>@Localizer["Intro"]</p>
 
-<section class="card donation-overview mb-4" aria-labelledby="donation-overview-heading">
-    <div class="card-body p-4 p-lg-5">
-        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
-            <div>
-                <p class="text-uppercase small fw-bold text-success mb-1">@Localizer["DonationOverviewEyebrow"]</p>
-                <h2 id="donation-overview-heading" class="h3 mb-1">@Localizer["DonationOverviewTitle"]</h2>
-                <p class="text-muted mb-0">@Localizer["DonationOverviewDescription"]</p>
-            </div>
-            <a class="btn btn-outline-success" asp-area="Admin" asp-page="/Donations/Index">
+<details class="card donation-overview mb-4" aria-labelledby="donation-overview-heading" open>
+    <summary class="donation-overview-toggle p-4 p-lg-5">
+        <div>
+            <p class="text-uppercase small fw-bold text-primary mb-1">@Localizer["DonationOverviewEyebrow"]</p>
+            <h2 id="donation-overview-heading" class="h3 mb-1">@Localizer["DonationOverviewTitle"]</h2>
+            <p class="text-muted mb-0">@Localizer["DonationOverviewDescription"]</p>
+        </div>
+        <span class="donation-overview-toggle-icon small fw-bold" aria-hidden="true">
+            <span>@Localizer["DonationOverviewToggleHint"]</span>
+            <i class="fas fa-chevron-down"></i>
+        </span>
+    </summary>
+    <div class="card-body pt-0 px-4 pb-4 px-lg-5 pb-lg-5">
+        <div class="d-flex justify-content-end mb-4">
+            <a class="btn btn-outline-primary" asp-area="Admin" asp-page="/Donations/Index">
                 <i class="fas fa-arrow-right mr-1" aria-hidden="true"></i>@Localizer["DonationOverviewAllDonations"]
             </a>
         </div>
@@ -65,7 +89,15 @@
                         <h3 id="donations-hourly-heading" class="h5 mb-0">@Localizer["DonationsPerHour"]</h3>
                         <span class="small text-muted">@Localizer["Last24Hours"]</span>
                     </div>
-                    <div class="donation-chart-scroll">
+                    <div class="donation-chart-layout">
+                        <div class="donation-y-axis" aria-hidden="true">
+                            <span>@hourlyMaximum</span>
+                            @if (hourlyMidpoint != hourlyMaximum && hourlyMidpoint != 0)
+                            {
+                                <span>@hourlyMidpoint.ToString("0.#")</span>
+                            }
+                            <span>0</span>
+                        </div>
                         <div class="donation-chart hourly" role="list" aria-label="@Localizer["HourlyDonationChartAccessibleLabel"]">
                             @foreach (var point in Model.HourlyDonations)
                             {
@@ -86,7 +118,15 @@
                         <h3 id="donations-daily-heading" class="h5 mb-0">@Localizer["DonationsPerDay"]</h3>
                         <span class="small text-muted">@Localizer["Last7Days"]</span>
                     </div>
-                    <div class="donation-chart-scroll">
+                    <div class="donation-chart-layout">
+                        <div class="donation-y-axis" aria-hidden="true">
+                            <span>@dailyMaximum</span>
+                            @if (dailyMidpoint != dailyMaximum && dailyMidpoint != 0)
+                            {
+                                <span>@dailyMidpoint.ToString("0.#")</span>
+                            }
+                            <span>0</span>
+                        </div>
                         <div class="donation-chart daily" role="list" aria-label="@Localizer["DailyDonationChartAccessibleLabel"]">
                             @foreach (var point in Model.DailyDonations)
                             {
@@ -107,7 +147,7 @@
             </div>
         </div>
     </div>
-</section>
+</details>
 
 <script>
     (() => {
@@ -153,6 +193,13 @@
         <partial name="Shared/_AdminNavItem" view-data='new ViewDataDictionary(ViewData) { { "Icon", "fa-box-open" }, { "Page", "./ProductsCatalogues/Index" }, { "Text", Localizer["ProductsCataloguesLink"].Value }, { "Description", Localizer["ProductsCataloguesDescription"].Value } }' />
         <partial name="Shared/_AdminNavItem" view-data='new ViewDataDictionary(ViewData) { { "Icon", "fa-bullhorn" }, { "Page", "./Campaigns/Index" }, { "Text", Localizer["CampaignsLink"].Value }, { "Description", Localizer["CampaignsDescription"].Value } }' />
         <partial name="Shared/_AdminNavItem" view-data='new ViewDataDictionary(ViewData) { { "Icon", "fa-file-export" }, { "Page", "./Exports/Index" }, { "Text", Localizer["ExportsLink"].Value }, { "Description", Localizer["ExportsDescription"].Value } }' />
+    </ul>
+</section>
+
+<section class="mb-4" aria-labelledby="homepage-content-heading">
+    <h2 id="homepage-content-heading">@Localizer["HomepageContentSectionTitle"]</h2>
+    <ul class="row list-unstyled">
+        <partial name="Shared/_AdminNavItem" view-data='new ViewDataDictionary(ViewData) { { "Icon", "fa-image" }, { "Page", "./HomepageImage/Index" }, { "Text", Localizer["HomepageImageAdminLink"].Value }, { "Description", Localizer["HomepageImageAdminDescription"].Value } }' />
     </ul>
 </section>
 

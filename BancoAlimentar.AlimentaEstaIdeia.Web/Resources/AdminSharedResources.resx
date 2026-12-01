@@ -490,7 +490,7 @@
   <data name="HomepageImageUploaded" xml:space="preserve"><value>A imagem foi carregada e está agora em utilização.</value></data>
   <data name="HomepageImageRestored" xml:space="preserve"><value>A versão selecionada está agora em utilização.</value></data>
   <data name="HomepageImageUploadLabel" xml:space="preserve"><value>Escolher imagem</value></data>
-  <data name="HomepageImageUploadHelp" xml:space="preserve"><value>Formatos aceites: PNG, JPEG e WebP. Tamanho máximo: 10 MB.</value></data>
+  <data name="HomepageImageUploadHelp" xml:space="preserve"><value>Formatos aceites: PNG e JPEG. Será criada uma versão WebP otimizada em 480, 768 e 1200 px. Tamanho máximo: 10 MB.</value></data>
   <data name="HomepageImageUploadButton" xml:space="preserve"><value>Carregar imagem</value></data>
   <data name="HomepageImageNoHistory" xml:space="preserve"><value>Ainda não foram carregadas imagens. A imagem predefinida continua em utilização.</value></data>
   <data name="HomepageImagePreview" xml:space="preserve"><value>Pré-visualização</value></data>
@@ -505,5 +505,5 @@
   <data name="CountdownMinutes" xml:space="preserve"><value>min</value></data>
   <data name="CountdownSeconds" xml:space="preserve"><value>s</value></data>
   <data name="HomepageImageUploadInvalidSize" xml:space="preserve"><value>A imagem deve ter entre 1 byte e 10 MB.</value></data>
-  <data name="HomepageImageUploadInvalidType" xml:space="preserve"><value>Carregue uma imagem PNG, JPEG ou WebP válida.</value></data>
+  <data name="HomepageImageUploadInvalidType" xml:space="preserve"><value>Carregue uma imagem PNG ou JPEG válida.</value></data>
 </root>

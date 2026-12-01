@@ -38,6 +38,9 @@
   <data name="ManagementSectionTitle" xml:space="preserve"><value>Gestión</value></data>
   <data name="CampaignsDescription" xml:space="preserve"><value>Crear y gestionar campañas de recaudación, incluidas fechas, contenido y exportaciones.</value></data>
   <data name="CampaignsLink" xml:space="preserve"><value>Campañas</value></data>
+  <data name="HomepageContentSectionTitle" xml:space="preserve"><value>Contenido del sitio web</value></data>
+  <data name="HomepageImageAdminDescription" xml:space="preserve"><value>Gestiona la imagen central de la página de inicio y sus versiones.</value></data>
+  <data name="HomepageImageAdminLink" xml:space="preserve"><value>Imagen central de la página de inicio</value></data>
   <data name="CancelInvoiceDescription" xml:space="preserve"><value>Cancelar una factura por número y consultar el historial de facturas canceladas con sus motivos.</value></data>
   <data name="CancelInvoiceLink" xml:space="preserve"><value>Cancelar factura</value></data>
   <data name="ClearCacheDescription" xml:space="preserve"><value>Eliminar archivos estáticos en caché local copiados del blob storage (incluido el informe) para servir contenido actualizado sin reiniciar la aplicación.</value></data>
@@ -74,6 +77,7 @@
   <data name="DonationOverviewEyebrow" xml:space="preserve"><value>Actividad reciente</value></data>
   <data name="DonationOverviewTitle" xml:space="preserve"><value>Resumen de donaciones</value></data>
   <data name="DonationOverviewDescription" xml:space="preserve"><value>Consulta las donaciones completadas en las últimas horas y días.</value></data>
+  <data name="DonationOverviewToggleHint" xml:space="preserve"><value>Mostrar/ocultar</value></data>
   <data name="DonationOverviewAllDonations" xml:space="preserve"><value>Ver donaciones</value></data>
   <data name="LastCompletedDonation" xml:space="preserve"><value>Última donación completada</value></data>
   <data name="NoCompletedDonationsYet" xml:space="preserve"><value>Aún no hay donaciones completadas</value></data>

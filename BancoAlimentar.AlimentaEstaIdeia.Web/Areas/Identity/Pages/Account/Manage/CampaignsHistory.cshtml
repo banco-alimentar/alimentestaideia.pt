@@ -105,7 +105,7 @@
         </div>
         @if (Model.ActiveCampaignExists)
         {
-            <div class="align-items-center text-danger">
+            <div id="campaign-exists-warning" class="align-items-center text-danger" role="alert">
                 @Localizer["CampaignAlreadyExists"]
             </div> 
         }
@@ -121,8 +121,10 @@
                 return;
             }
 
-            function scrollToCreateSection(block = 'start') {
-                form.scrollIntoView({ behavior: 'smooth', block: block });
+            function scrollIntoView(element, block = 'start') {
+                if (element) {
+                    element.scrollIntoView({ behavior: 'smooth', block: block });
+                }
             }
 
             if (window.jQuery) {
@@ -140,7 +142,7 @@
                                 previousInvalidHandler.call(this, event, validation);
                             }
 
-                            scrollToCreateSection();
+                            scrollIntoView(form);
                         };
                         return true;
                     }
@@ -153,11 +155,11 @@
 
             @if (!ViewContext.ViewData.ModelState.IsValid)
             {
-                @:scrollToCreateSection();
+                @:scrollIntoView(form);
             }
             else if (Model.ActiveCampaignExists)
             {
-                @:scrollToCreateSection('end');
+                @:scrollIntoView(document.getElementById('campaign-exists-warning'), 'center');
             }
         })();
     </script>
