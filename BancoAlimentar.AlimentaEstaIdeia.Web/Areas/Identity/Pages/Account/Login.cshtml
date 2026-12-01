@@ -1,6 +1,10 @@
 ﻿@page
 @model LoginModel
 
+@section Css {
+    <link rel="stylesheet" href="~/lib/bootstrap-social/bootstrap-social.min.css" asp-append-version="true" />
+}
+
 <h1>@Localizer["Login"]</h1>
 @if (Model.ShowMergeOffer)
 {
