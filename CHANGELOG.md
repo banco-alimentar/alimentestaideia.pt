@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- Move homepage image management to [its own admin page](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/HomepageImage/Index.cshtml), add responsive WebP image variants, and serve them through the [homepage](BancoAlimentar.AlimentaEstaIdeia.Web/Pages/Index.cshtml).
+  - **Context:** Homepage image management was part of campaign administration, and the homepage served a single PNG regardless of screen size.
+  - **Options considered:** Keep using the original upload, use ImageSharp, or use the already-versioned SkiaSharp dependency with platform runtime assets.
+  - **Decision:** Use SkiaSharp 4.157.0 to generate 480, 768, and 1200 px WebP variants on upload. ImageSharp's Release build requires a license key, so it is unsuitable for this project without licensing setup. Retain the original file for history and previews, and generate variants on demand for previously uploaded images.
+  - **Rollout:** Deploy the web application. No schema migration is required; stored image files and version history remain compatible.
 - Add an admin login and registration activity dashboard and a campaign day comparison for official-period donations in [UserActivity.cshtml](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/UserActivity.cshtml), [DonationReportRepository.cs](BancoAlimentar.AlimentaEstaIdeia.Repository/DonationReportRepository.cs), and [DonationReportHtmlGenerator.cs](BancoAlimentar.AlimentaEstaIdeia.Repository/Reporting/DonationReportHtmlGenerator.cs).
   - **Context:** The admin overview did not show login activity, and the static report did not compare paid donations by each campaign's official-period day.
   - **Options considered:** Add another login-only static report, or use the existing login event and registration records for the admin view while extending the existing static report generator for campaign-day comparisons.

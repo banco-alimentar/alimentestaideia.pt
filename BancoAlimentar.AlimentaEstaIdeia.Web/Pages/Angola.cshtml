@@ -7,7 +7,9 @@
 @{
     ViewData["Title"] = "Home page Angola";
     var currentImageVersion = await HomepageImageDbContext.HomepageImageVersions.AsNoTracking().Where(image => image.IsCurrent).Select(image => image.Id).FirstOrDefaultAsync();
-    var homepageImageUrl = Url.Content("~/img/comida.png") + (currentImageVersion > 0 ? $"?v={currentImageVersion}" : string.Empty);
+    var homepageImageUrl = currentImageVersion > 0 ? Url.Content($"~/homepage-image/{currentImageVersion}/1200.webp") : Url.Content("~/img/comida-1200.webp");
+    var homepageImage480Url = currentImageVersion > 0 ? Url.Content($"~/homepage-image/{currentImageVersion}/480.webp") : Url.Content("~/img/comida-480.webp");
+    var homepageImage768Url = currentImageVersion > 0 ? Url.Content($"~/homepage-image/{currentImageVersion}/768.webp") : Url.Content("~/img/comida-768.webp");
 }
 
 
@@ -33,7 +35,7 @@
         </div>
 
         <div class="column2" style="background-image: url('@homepageImageUrl')">
-            <img class="mobileOnly imageComida" src="@homepageImageUrl" alt='@Localizer["Comida"]' />
+            <img class="mobileOnly imageComida" src="@homepageImageUrl" srcset="@homepageImage480Url 480w, @homepageImage768Url 768w, @homepageImageUrl 1200w" sizes="100vw" alt='@Localizer["Comida"]' />
         </div>
 
         <div class="column3">

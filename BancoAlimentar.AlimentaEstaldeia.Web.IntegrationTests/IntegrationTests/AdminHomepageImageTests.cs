@@ -14,7 +14,7 @@ namespace BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests.IntegrationTests
     using System.Threading.Tasks;
     using BancoAlimentar.AlimentaEstaIdeia.Model;
     using BancoAlimentar.AlimentaEstaIdeia.Web;
-    using BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages.Campaigns;
+    using BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages.HomepageImage;
     using BancoAlimentar.AlimentaEstaIdeia.Web.Services;
     using Microsoft.AspNetCore.Hosting;
     using Microsoft.AspNetCore.Http;

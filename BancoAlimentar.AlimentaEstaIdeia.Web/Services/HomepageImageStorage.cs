@@ -13,13 +13,16 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services
     using Microsoft.AspNetCore.Hosting;
     using Microsoft.AspNetCore.Http;
     using Microsoft.Extensions.Configuration;
+    using SkiaSharp;
 
     /// <summary>
-    /// Stores immutable homepage image versions in persistent server storage.
+    /// Stores homepage image sources and responsive WebP variants.
     /// </summary>
     public class HomepageImageStorage
     {
         private const long MaximumImageSizeBytes = 10 * 1024 * 1024;
+        private const long MaximumDecodedPixelCount = 40 * 1000 * 1000;
+        private static readonly int[] VariantWidths = [480, 768, 1200];
         private readonly string storagePath;
 
         /// <summary>
@@ -54,7 +57,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services
         }
 
         /// <summary>
-        /// Stores an uploaded PNG, JPEG, or WebP image under a generated filename.
+        /// Stores an uploaded PNG or JPEG image and creates responsive WebP variants.
         /// </summary>
         /// <param name="file">Uploaded file.</param>
         /// <param name="cancellationToken">Cancellation token.</param>
@@ -67,34 +70,84 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services
             }
 
             byte[] header = new byte[12];
-            await using (Stream input = file.OpenReadStream())
+            await using Stream input = file.OpenReadStream();
+            int bytesRead = 0;
+            while (bytesRead < header.Length)
             {
-                int bytesRead = 0;
-                while (bytesRead < header.Length)
+                int readCount = await input.ReadAsync(header.AsMemory(bytesRead), cancellationToken);
+                if (readCount == 0)
                 {
-                    int readCount = await input.ReadAsync(header.AsMemory(bytesRead), cancellationToken);
-                    if (readCount == 0)
-                    {
-                        break;
-                    }
-
-                    bytesRead += readCount;
+                    break;
                 }
 
-                (string ContentType, string Extension)? imageType = GetImageType(header, bytesRead);
-                if (imageType == null)
-                {
-                    throw new InvalidDataException("Upload a PNG, JPEG, or WebP image.");
-                }
-
-                string fileName = $"{Guid.NewGuid():N}{imageType.Value.Extension}";
-                Directory.CreateDirectory(this.storagePath);
-                string path = this.GetPath(fileName);
-                input.Position = 0;
-                await using FileStream output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-                await input.CopyToAsync(output, cancellationToken);
-                return new StoredHomepageImage(fileName, imageType.Value.ContentType);
+                bytesRead += readCount;
             }
+
+            (string ContentType, string Extension)? imageType = GetImageType(header, bytesRead);
+            if (imageType == null)
+            {
+                throw new InvalidDataException("Upload a PNG or JPEG image.");
+            }
+
+            string fileName = $"{Guid.NewGuid():N}{imageType.Value.Extension}";
+            Directory.CreateDirectory(this.storagePath);
+            string sourcePath = this.GetPath(fileName);
+            input.Position = 0;
+            await using (FileStream output = new FileStream(sourcePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                await input.CopyToAsync(output, cancellationToken);
+            }
+
+            try
+            {
+                await this.CreateVariantsAsync(fileName, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                File.Delete(sourcePath);
+                foreach (int width in VariantWidths)
+                {
+                    File.Delete(this.GetVariantPath(fileName, width));
+                }
+
+                throw;
+            }
+            catch
+            {
+                File.Delete(sourcePath);
+                foreach (int width in VariantWidths)
+                {
+                    File.Delete(this.GetVariantPath(fileName, width));
+                }
+
+                throw new InvalidDataException("Upload a valid PNG or JPEG image.");
+            }
+
+            return new StoredHomepageImage(fileName, imageType.Value.ContentType);
+        }
+
+        /// <summary>
+        /// Gets or creates a responsive WebP variant, including for images uploaded before conversion was added.
+        /// </summary>
+        /// <param name="fileName">Stored source filename.</param>
+        /// <param name="width">Requested variant width.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>Path to the WebP variant.</returns>
+        public async Task<string> GetOrCreateVariantPathAsync(string fileName, int width, CancellationToken cancellationToken)
+        {
+            if (Array.IndexOf(VariantWidths, width) < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(width));
+            }
+
+            string variantPath = this.GetVariantPath(fileName, width);
+            if (File.Exists(variantPath))
+            {
+                return variantPath;
+            }
+
+            await this.CreateVariantAsync(fileName, width, cancellationToken);
+            return variantPath;
         }
 
         private static (string ContentType, string Extension)? GetImageType(byte[] header, int bytesRead)
@@ -111,14 +164,58 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services
                 return ("image/jpeg", ".jpg");
             }
 
-            if (bytesRead >= 12
-                && header[0] == 'R' && header[1] == 'I' && header[2] == 'F' && header[3] == 'F'
-                && header[8] == 'W' && header[9] == 'E' && header[10] == 'B' && header[11] == 'P')
+            return null;
+        }
+
+        private string GetVariantPath(string fileName, int width)
+        {
+            string nameWithoutExtension = Path.GetFileNameWithoutExtension(fileName);
+            return this.GetPath($"{nameWithoutExtension}-{width}.webp");
+        }
+
+        private async Task CreateVariantsAsync(string fileName, CancellationToken cancellationToken)
+        {
+            foreach (int width in VariantWidths)
             {
-                return ("image/webp", ".webp");
+                await this.CreateVariantAsync(fileName, width, cancellationToken);
+            }
+        }
+
+        private async Task CreateVariantAsync(string fileName, int width, CancellationToken cancellationToken)
+        {
+            string sourcePath = this.GetPath(fileName);
+            if (!File.Exists(sourcePath))
+            {
+                throw new FileNotFoundException("Homepage image source was not found.", sourcePath);
             }
 
-            return null;
+            cancellationToken.ThrowIfCancellationRequested();
+            SKImageInfo sourceInfo = SKBitmap.DecodeBounds(sourcePath);
+            if (sourceInfo.Width <= 0 || sourceInfo.Height <= 0 || (long)sourceInfo.Width * sourceInfo.Height > MaximumDecodedPixelCount)
+            {
+                throw new InvalidDataException("The homepage image dimensions are invalid or too large.");
+            }
+
+            using SKBitmap sourceImage = SKBitmap.Decode(sourcePath);
+            if (sourceImage == null)
+            {
+                throw new InvalidDataException("The homepage image could not be decoded.");
+            }
+
+            int height = Math.Max(1, (int)Math.Round(sourceImage.Height * ((double)width / sourceImage.Width)));
+            using SKBitmap resizedImage = sourceImage.Resize(
+                new SKImageInfo(width, height),
+                new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+            if (resizedImage == null)
+            {
+                throw new InvalidDataException("The homepage image could not be resized.");
+            }
+
+            using SKImage image = SKImage.FromBitmap(resizedImage);
+            using SKData webpData = image.Encode(SKEncodedImageFormat.Webp, 82);
+            await using FileStream output = new FileStream(this.GetVariantPath(fileName, width), FileMode.Create, FileAccess.Write, FileShare.None);
+            webpData.SaveTo(output);
+            await output.FlushAsync(cancellationToken);
         }
     }
 }
