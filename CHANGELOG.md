@@ -24,6 +24,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - **Rollout:** Run the updated local tool against a restored copy first. Before applying to each target tenant, back up, pause writers, review recommendations and follow-ups, and dry-run the exact selected batch. Earlier commits remain after a later failure; verify per-group results and audit history before retrying. No schema migration is introduced.
 
 ### Changed
+- Start Mailpit automatically for local Selenium runs in [test-selenium.sh](scripts/test-selenium.sh), and document the behavior in [Local-Email-Tests.md](Documentation/Local-Email-Tests.md).
+  - **Context:** Local browser tests failed when Mailpit was not already running on the expected loopback ports.
+  - **Options considered:** Require users to start and stop Mailpit manually, or let the runner own its lifecycle while preserving an already-running local catcher.
+  - **Decision:** For `local` and `local-email`, reuse a responding Mailpit instance; otherwise start the installed `mailpit` command, wait for its API, and stop only that process after the test run. Keep `offline` and `developer` runs independent of local Mailpit.
+  - **Rollout:** Install Mailpit once (`brew install mailpit` on macOS), then use the existing Selenium runner commands. No schema migration is required.
 - Exclude administrator accounts from login totals and login activity in [UserActivity.cshtml.cs](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/UserActivity.cshtml.cs).
   - **Context:** Administrator sign-ins were included in the `/Admin/UserActivity` login metrics.
   - **Options considered:** Exclude only the `Admin` role or exclude both `Admin` and `SuperAdmin` roles.

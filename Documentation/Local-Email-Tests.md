@@ -11,18 +11,19 @@ Selenium runs against one explicitly selected target at a time. Local runs start
 
 Ordinary unit and in-process integration tests keep their existing email stubs. They do not require Mailpit. Every real email sent by the application under the `LocalMailpit` profile, including Identity and donation emails, goes to the local catcher instead of a real recipient.
 
-## Start the email catcher
+## Mailpit for local Selenium
 
-On macOS, Mailpit can run directly without Docker:
+The `local` and `local-email` selections start Mailpit when no API is responding at the configured loopback address. The runner waits for Mailpit to become ready, runs the tests, and stops only the process it started. If Mailpit is already running, the runner reuses it and leaves it running.
+
+Install the Mailpit command once. On macOS:
 
 ```bash
 brew install mailpit
-mailpit --listen 127.0.0.1:8025 --smtp 127.0.0.1:1025
 ```
 
-Keep this terminal open while the tests run. If Mailpit is already running on these ports, do not start a second instance. See the [Mailpit installation instructions](https://github.com/axllent/mailpit#installation).
+The runner starts it on loopback HTTP port 8025 and SMTP port 1025 by default. If you want to inspect captured messages, you can start Mailpit yourself first; the runner detects the existing service and leaves it running. See the [Mailpit installation instructions](https://github.com/axllent/mailpit#installation).
 
-Alternatively, with Docker and Compose installed, run from the repository root:
+Alternatively, with Docker and Compose installed, start the repository's pinned Mailpit container from the repository root:
 
 ```bash
 docker compose -f compose.mailpit.yml up -d
@@ -39,7 +40,7 @@ Captured messages contain live test-account security links. Do not expose the in
 
 ## Run self-contained local browser tests
 
-With .NET 10, Chrome and a compatible ChromeDriver available, keep Mailpit running and run from the repository root:
+With .NET 10, Chrome or Chromium, a compatible ChromeDriver, and either the Mailpit command installed or a Mailpit service already running, run from the repository root:
 
 ```bash
 bash scripts/test-selenium.sh local-email
