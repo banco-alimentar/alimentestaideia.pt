@@ -34,6 +34,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - **Options considered:** Exclude only the `Admin` role or exclude both `Admin` and `SuperAdmin` roles.
   - **Decision:** Exclude users in either administrator role from login metrics while keeping registration metrics unchanged.
   - **Rollout:** Deploy the web application. No schema migration is required.
+- Improve first-party asset delivery in the [shared layouts](BancoAlimentar.AlimentaEstaIdeia.Web/Pages/Shared/_Layout.cshtml) and [static-file middleware](BancoAlimentar.AlimentaEstaIdeia.Web/Startup.cs).
+  - **Context:** Lighthouse reported missing cache lifetimes, render-blocking stylesheets and fonts, and no compression for large CSS assets. Edge also reported that page unload handlers were disallowed.
+  - **Options considered:** Compress every HTTPS response, including personalized HTML, or compress static text assets and leave dynamic HTML uncompressed; load every stylesheet on all pages or only load page-specific styles where needed; retain or disable unload-based page-visit timing.
+  - **Decision:** Keep one-year private immutable caching for versioned static assets and one-hour private caching otherwise. Compress static CSS, JavaScript, JSON, SVG, and XML with Brotli or gzip; leave dynamic HTML uncompressed to avoid HTTPS compression side-channel risks. Load Google Fonts asynchronously and only load page-specific styles where needed. Keep Application Insights out of Development and disable its unload-based page-visit timer.
+  - **Rollout:** Deploy the web application and rerun Lighthouse in Edge. No schema migration is required.
 
 ### Fixed
 - Restored the Release build for [CleanProdHarden batch review](BancoAlimentar.AlimentaEstaIdeia.Tools.CleanProdHarden/Components/Shared/BatchReview.razor).
