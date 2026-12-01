@@ -8,7 +8,10 @@
 @{
     ViewData["Title"] = "Home page";
     var currentImageVersion = await HomepageImageDbContext.HomepageImageVersions.AsNoTracking().Where(image => image.IsCurrent).Select(image => image.Id).FirstOrDefaultAsync();
-    var homepageImageUrl = Url.Content("~/img/comida.png") + (currentImageVersion > 0 ? $"?v={currentImageVersion}" : string.Empty);
+    var homepageImageUrl = currentImageVersion > 0 ? Url.Content($"~/homepage-image/{currentImageVersion}/1200.webp") : Url.Content("~/img/comida-1200.webp");
+    var homepageImageSrcSet = currentImageVersion > 0
+        ? $"{Url.Content($"~/homepage-image/{currentImageVersion}/480.webp")} 480w, {Url.Content($"~/homepage-image/{currentImageVersion}/768.webp")} 768w, {Url.Content($"~/homepage-image/{currentImageVersion}/1200.webp")} 1200w"
+        : $"{Url.Content("~/img/comida-480.webp")} 480w, {Url.Content("~/img/comida-768.webp")} 768w, {Url.Content("~/img/comida-1200.webp")} 1200w";
     var donationNumberFormat = (NumberFormatInfo)CultureInfo.GetCultureInfo("pt-PT").NumberFormat.Clone();
     donationNumberFormat.NumberGroupSeparator = ".";
 }
@@ -34,7 +37,7 @@
         </div>
 
         <div class="home-food-image">
-            <img src="@homepageImageUrl" alt='@Localizer["Comida"]' />
+            <img src="@homepageImageUrl" srcset="@homepageImageSrcSet" sizes="100vw" alt='@Localizer["Comida"]' />
         </div>
 
         <section class="home-food-summary" aria-labelledby="home-food-title">

@@ -196,6 +196,13 @@
     </ul>
 </section>
 
+<section class="mb-4" aria-labelledby="homepage-content-heading">
+    <h2 id="homepage-content-heading">@Localizer["HomepageContentSectionTitle"]</h2>
+    <ul class="row list-unstyled">
+        <partial name="Shared/_AdminNavItem" view-data='new ViewDataDictionary(ViewData) { { "Icon", "fa-image" }, { "Page", "./HomepageImage/Index" }, { "Text", Localizer["HomepageImageAdminLink"].Value }, { "Description", Localizer["HomepageImageAdminDescription"].Value } }' />
+    </ul>
+</section>
+
 @if (isSuperAdmin)
 {
     <section class="mb-4" aria-labelledby="super-admin-heading">

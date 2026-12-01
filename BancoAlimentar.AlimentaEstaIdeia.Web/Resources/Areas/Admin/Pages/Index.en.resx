@@ -38,6 +38,9 @@
   <data name="ManagementSectionTitle" xml:space="preserve"><value>Management</value></data>
   <data name="CampaignsDescription" xml:space="preserve"><value>Create and manage fundraising campaigns, including dates, content, and exports.</value></data>
   <data name="CampaignsLink" xml:space="preserve"><value>Campaigns</value></data>
+  <data name="HomepageContentSectionTitle" xml:space="preserve"><value>Website content</value></data>
+  <data name="HomepageImageAdminDescription" xml:space="preserve"><value>Manage the homepage central image and its versions.</value></data>
+  <data name="HomepageImageAdminLink" xml:space="preserve"><value>Homepage central image</value></data>
   <data name="CancelInvoiceDescription" xml:space="preserve"><value>Cancel an invoice by number and review canceled invoices with their reasons.</value></data>
   <data name="CancelInvoiceLink" xml:space="preserve"><value>Cancel invoice</value></data>
   <data name="ClearCacheDescription" xml:space="preserve"><value>Delete locally cached static files copied from blob storage (including the report) so fresh content is served without restarting the app.</value></data>

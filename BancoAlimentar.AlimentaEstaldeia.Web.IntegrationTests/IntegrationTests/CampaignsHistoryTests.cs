@@ -221,7 +221,8 @@ namespace BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests.IntegrationTests
             postResponse.EnsureSuccessStatusCode();
             var html = await postResponse.Content.ReadAsStringAsync();
             Assert.Contains("The campaign with the specified code exists already", html);
-            Assert.Contains("scrollToCreateSection('end');", html, StringComparison.Ordinal);
+            Assert.Contains("id=\"campaign-exists-warning\"", html, StringComparison.Ordinal);
+            Assert.Contains("scrollIntoView(document.getElementById('campaign-exists-warning'), 'center');", html, StringComparison.Ordinal);
 
             using var assertScope = this.factory.Services.CreateScope();
             var context = assertScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();

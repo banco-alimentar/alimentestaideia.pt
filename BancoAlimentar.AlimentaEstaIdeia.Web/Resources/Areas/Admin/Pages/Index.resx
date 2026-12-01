@@ -38,6 +38,9 @@
   <data name="ManagementSectionTitle" xml:space="preserve"><value>Gestão</value></data>
   <data name="CampaignsDescription" xml:space="preserve"><value>Criar e gerir campanhas de angariação de fundos, incluindo datas, conteúdo e exportações.</value></data>
   <data name="CampaignsLink" xml:space="preserve"><value>Campanhas</value></data>
+  <data name="HomepageContentSectionTitle" xml:space="preserve"><value>Conteúdo do site</value></data>
+  <data name="HomepageImageAdminDescription" xml:space="preserve"><value>Gerir a imagem central da página inicial e as respetivas versões.</value></data>
+  <data name="HomepageImageAdminLink" xml:space="preserve"><value>Imagem central da página inicial</value></data>
   <data name="CancelInvoiceDescription" xml:space="preserve"><value>Cancelar uma fatura pelo número e consultar o histórico de faturas canceladas com respetivos motivos.</value></data>
   <data name="CancelInvoiceLink" xml:space="preserve"><value>Cancelar fatura</value></data>
   <data name="ClearCacheDescription" xml:space="preserve"><value>Eliminar ficheiros estáticos em cache local copiados do blob storage (incluindo o relatório) para servir conteúdo atualizado sem reiniciar a aplicação.</value></data>

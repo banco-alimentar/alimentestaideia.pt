@@ -64,6 +64,8 @@
 		<PackageReference Include="MiniProfiler.AspNetCore.Mvc" />
 		<PackageReference Include="MiniProfiler.EntityFrameworkCore" />
 		<PackageReference Include="QRCoder" />
+		<PackageReference Include="SkiaSharp" />
+		<PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
 		<PackageReference Include="RestSharp" />
 		<PackageReference Include="System.Security.Cryptography.Pkcs" />
 		<PackageReference Include="StyleCop.Analyzers" PrivateAssets="all">

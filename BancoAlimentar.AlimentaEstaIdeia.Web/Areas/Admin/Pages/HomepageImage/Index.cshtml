@@ -1,0 +1,77 @@
+@page
+@model BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages.HomepageImage.IndexModel
+
+@{
+    ViewData["Title"] = AdminSharedLocalizer["HomepageImageTitle"].Value;
+}
+
+<h1>@AdminSharedLocalizer["HomepageImageTitle"]</h1>
+<p>@AdminSharedLocalizer["HomepageImageDescription"]</p>
+
+@if (TempData["HomepageImageStatus"]?.ToString() == "Uploaded")
+{
+    <div class="alert alert-success" role="status">@AdminSharedLocalizer["HomepageImageUploaded"]</div>
+}
+else if (TempData["HomepageImageStatus"]?.ToString() == "Restored")
+{
+    <div class="alert alert-success" role="status">@AdminSharedLocalizer["HomepageImageRestored"]</div>
+}
+
+<form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="mb-4">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <label asp-for="UploadedImage" class="form-label">@AdminSharedLocalizer["HomepageImageUploadLabel"]</label>
+    <input asp-for="UploadedImage" type="file" class="form-control" accept="image/png,image/jpeg" required />
+    <span asp-validation-for="UploadedImage" class="text-danger"></span>
+    <div class="form-text">@AdminSharedLocalizer["HomepageImageUploadHelp"]</div>
+    <button type="submit" class="btn btn-primary mt-2">@AdminSharedLocalizer["HomepageImageUploadButton"]</button>
+</form>
+
+@if (Model.ImageVersions.Count == 0)
+{
+    <p class="text-muted">@AdminSharedLocalizer["HomepageImageNoHistory"]</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">@AdminSharedLocalizer["HomepageImagePreview"]</th>
+                    <th scope="col">@AdminSharedLocalizer["HomepageImageUploadedAt"]</th>
+                    <th scope="col">@AdminSharedLocalizer["HomepageImageUploadedBy"]</th>
+                    <th scope="col">@AdminSharedLocalizer["HomepageImageStatus"]</th>
+                    <th scope="col"></th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var image in Model.ImageVersions)
+            {
+                <tr>
+                    <td><img src="@Url.Page("./Index", "Image", new { id = image.Id })" alt="@AdminSharedLocalizer["HomepageImagePreview"]" style="max-width: 180px; max-height: 100px; object-fit: contain" /></td>
+                    <td><time datetime="@image.UploadedAtUtc.ToString("O")">@image.UploadedAtUtc.ToLocalTime().ToString("g")</time></td>
+                    <td>@image.UploadedByName</td>
+                    <td>
+                        @if (image.IsCurrent)
+                        {
+                            <span class="badge bg-success">@AdminSharedLocalizer["HomepageImageCurrent"]</span>
+                        }
+                        else
+                        {
+                            <span>@AdminSharedLocalizer["HomepageImagePrevious"]</span>
+                        }
+                    </td>
+                    <td>
+                        @if (!image.IsCurrent)
+                        {
+                            <form method="post" asp-page-handler="Restore">
+                                <input type="hidden" name="id" value="@image.Id" />
+                                <button type="submit" class="btn btn-outline-primary">@AdminSharedLocalizer["HomepageImageRestore"]</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}
