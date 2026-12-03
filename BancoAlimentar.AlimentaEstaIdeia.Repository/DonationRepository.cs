@@ -1360,9 +1360,24 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository
                         if ((confirmedPaymentId.HasValue || donation.ConfirmedPayment != null)
                             && !this.IsConfirmedPayment(donation, payment, confirmedPaymentId))
                         {
-                            this.TryCompleteDonationPayment(donation, payment, transactionKey: transactionKey);
-                            throw new InvalidOperationException(
-                                $"EasyPay capture {easyPayId} belongs to a donation already confirmed by another payment.");
+                            if (!this.IsTransactionKeySubcriptionBased(transactionKey))
+                            {
+                                DonationPaymentCompletion.EnsureEasyPayAmountsFromDonation(donation, payment);
+                            }
+
+                            DonationPaymentCompletion.MarkSuccessfulEasyPayPayment(payment);
+                            this.TelemetryClient.TrackEvent(
+                                "EasyPayCaptureRecordedForAlreadyConfirmedDonation",
+                                new Dictionary<string, string>
+                                {
+                                    { "DonationId", donation.Id.ToString(CultureInfo.InvariantCulture) },
+                                    { "ConfirmedPaymentId", confirmedPaymentId?.ToString(CultureInfo.InvariantCulture) ?? donation.ConfirmedPayment?.Id.ToString(CultureInfo.InvariantCulture) ?? string.Empty },
+                                    { "PaymentId", payment.Id.ToString(CultureInfo.InvariantCulture) },
+                                    { "EasyPayId", easyPayId ?? string.Empty },
+                                    { "TransactionKey", transactionKey ?? string.Empty },
+                                });
+
+                            break;
                         }
 
                         if (this.IsTransactionKeySubcriptionBased(transactionKey)

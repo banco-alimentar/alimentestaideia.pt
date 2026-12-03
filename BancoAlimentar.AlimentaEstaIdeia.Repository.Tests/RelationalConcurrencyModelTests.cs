@@ -344,7 +344,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository.Tests
         }
 
         /// <summary>
-        /// A concurrent successful capture cannot replace a different confirmed payment.
+        /// A concurrent successful capture is recorded without replacing a different confirmed payment.
         /// </summary>
         /// <returns>A <see cref="Task"/> representing the operation.</returns>
         [Fact]
@@ -370,14 +370,15 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository.Tests
             await using ApplicationDbContext webhookContext = CreateContext(connection, competingCompletion);
             var repository = new DonationRepository(webhookContext, cache, new TelemetryClient(telemetryConfiguration));
 
-            Assert.Throws<InvalidOperationException>(() => repository.UpdatePaymentTransaction(
+            var result = repository.UpdatePaymentTransaction(
                 Guid.NewGuid().ToString(),
                 transactionKey,
                 NotificationGeneric.StatusEnum.Success,
-                string.Empty));
+                string.Empty);
 
             Assert.True(competingCompletion.Executed);
             Assert.DoesNotContain("UpdatePaymentTransaction-Donation-Payed", channel.Events);
+            Assert.Contains("EasyPayCaptureRecordedForAlreadyConfirmedDonation", channel.Events);
             await using ApplicationDbContext verificationContext = CreateContext(connection);
             Donation persisted = await verificationContext.Donations
                 .Include(value => value.ConfirmedPayment)
@@ -385,16 +386,20 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository.Tests
             Assert.Equal(PaymentStatus.Payed, persisted.PaymentStatus);
             Assert.Equal(winningPaymentId, persisted.ConfirmedPayment.Id);
             var losingPayment = await verificationContext.Payments.SingleAsync(value => value.TransactionKey == transactionKey);
-            Assert.NotEqual("Success", losingPayment.Status);
-            Assert.Null(losingPayment.Completed);
+            Assert.Equal(losingPayment.Id, result.BasePaymentId);
+            Assert.Equal(persisted.Id, result.DonationId);
+            Assert.Equal("Success", losingPayment.Status);
+            Assert.NotNull(losingPayment.Completed);
+            Assert.Equal(10f, ((MBWayPayment)losingPayment).Requested);
+            Assert.Equal(10f, ((MBWayPayment)losingPayment).Paid);
         }
 
         /// <summary>
-        /// A successful notification for an already superseded payment must be rejected.
+        /// A successful notification for an already superseded payment is retained as payment evidence.
         /// </summary>
         /// <returns>A <see cref="Task"/> representing the operation.</returns>
         [Fact]
-        public async Task GenericWebhookRejectsAlreadyConfirmedCompetingPayment()
+        public async Task GenericWebhookRecordsAlreadyConfirmedCompetingPayment()
         {
             await using SqliteConnection connection = await CreateOpenConnectionAsync();
             await using ApplicationDbContext seedContext = CreateContext(connection);
@@ -409,16 +414,22 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository.Tests
             using var telemetryConfiguration = TelemetryConfiguration.CreateDefault();
             await using ApplicationDbContext webhookContext = CreateContext(connection);
             var repository = new DonationRepository(webhookContext, cache, new TelemetryClient(telemetryConfiguration));
-            Assert.Throws<InvalidOperationException>(() => repository.UpdatePaymentTransaction(
+            var result = repository.UpdatePaymentTransaction(
                 Guid.NewGuid().ToString(),
                 transactionKey,
                 NotificationGeneric.StatusEnum.Success,
-                string.Empty));
+                string.Empty);
 
             await using ApplicationDbContext verificationContext = CreateContext(connection);
             Donation persisted = await verificationContext.Donations.Include(value => value.ConfirmedPayment).SingleAsync();
             Assert.Equal(winningPaymentId, persisted.ConfirmedPayment.Id);
-            Assert.Null((await verificationContext.Payments.SingleAsync(value => value.TransactionKey == transactionKey)).Completed);
+            var competingPayment = await verificationContext.Payments.SingleAsync(value => value.TransactionKey == transactionKey);
+            Assert.Equal(competingPayment.Id, result.BasePaymentId);
+            Assert.Equal(persisted.Id, result.DonationId);
+            Assert.Equal("Success", competingPayment.Status);
+            Assert.NotNull(competingPayment.Completed);
+            Assert.Equal(10f, ((MBWayPayment)competingPayment).Requested);
+            Assert.Equal(10f, ((MBWayPayment)competingPayment).Paid);
         }
 
         /// <summary>
