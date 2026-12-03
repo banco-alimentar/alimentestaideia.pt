@@ -279,14 +279,36 @@
   <data name="EmailTestSendFailed" xml:space="preserve"><value>The test email could not be sent. Check the application logs for more details.</value></data>
   <data name="EmailTestUnknownError" xml:space="preserve"><value>The email service did not return technical error details.</value></data>
   <data name="EmailCommunicationTestHeading" xml:space="preserve"><value>Test communications</value></data>
-  <data name="EmailCommunicationTestDescription" xml:space="preserve"><value>Send a representative test message for account communications. Payment communications are not available in this feature.</value></data>
+  <data name="EmailCommunicationTestDescription" xml:space="preserve"><value>Send representative account and payment emails with fictitious sample data.</value></data>
+  <data name="EmailCommunicationTableName" xml:space="preserve"><value>Name</value></data>
+  <data name="EmailCommunicationTableWhenSent" xml:space="preserve"><value>When it is sent</value></data>
+  <data name="EmailCommunicationTableAction" xml:space="preserve"><value>Action</value></data>
+  <data name="EmailCommunicationSendButton" xml:space="preserve"><value>Send</value></data>
+  <data name="EmailCommunicationDescriptionEmailConfirmation" xml:space="preserve"><value>Sent when someone registers or changes their email address and must confirm it.</value></data>
+  <data name="EmailCommunicationDescriptionPasswordReset" xml:space="preserve"><value>Sent after someone requests a password reset.</value></data>
+  <data name="EmailCommunicationDescriptionEmailLoginCode" xml:space="preserve"><value>Sent when someone chooses to sign in with an email code.</value></data>
+  <data name="EmailCommunicationDescriptionExternalLoginVerification" xml:space="preserve"><value>Sent to verify an external sign-in or account link.</value></data>
+  <data name="EmailCommunicationDescriptionDonationConfirmationWithReceipt" xml:space="preserve"><value>Sent after a one-time donation payment is confirmed when a receipt was requested.</value></data>
+  <data name="EmailCommunicationDescriptionDonationConfirmation" xml:space="preserve"><value>Sent after a one-time donation payment is confirmed when no receipt was requested.</value></data>
+  <data name="EmailCommunicationDescriptionSubscriptionConfirmationWithReceipt" xml:space="preserve"><value>Sent after a regular donation payment is confirmed when a receipt was requested.</value></data>
+  <data name="EmailCommunicationDescriptionSubscriptionConfirmation" xml:space="preserve"><value>Sent after a regular donation payment is confirmed when no receipt was requested.</value></data>
+  <data name="EmailCommunicationDescriptionMultibancoPaymentDetails" xml:space="preserve"><value>Sent when a donation is created with Multibanco payment details.</value></data>
+  <data name="EmailCommunicationDescriptionMultibancoReminder" xml:space="preserve"><value>Sent as a reminder when a Multibanco donation remains unpaid.</value></data>
+  <data name="EmailCommunicationDescriptionSubscriptionPaymentFailed" xml:space="preserve"><value>Sent when a regular donation payment cannot be collected.</value></data>
   <data name="EmailCommunicationType" xml:space="preserve"><value>Communication type</value></data>
   <data name="EmailCommunicationTypePlaceholder" xml:space="preserve"><value>Select a communication</value></data>
   <data name="EmailCommunicationTypeEmailConfirmation" xml:space="preserve"><value>Email confirmation (registration or change)</value></data>
   <data name="EmailCommunicationTypePasswordReset" xml:space="preserve"><value>Password reset</value></data>
   <data name="EmailCommunicationTypeEmailLoginCode" xml:space="preserve"><value>Email sign-in code</value></data>
   <data name="EmailCommunicationTypeExternalLoginVerification" xml:space="preserve"><value>Microsoft account linking verification</value></data>
-  <data name="EmailCommunicationTestPaymentExclusion" xml:space="preserve"><value>This test does not create users, tokens, payments, or subscriptions. The email contains sample values and does not perform any account action.</value></data>
+  <data name="EmailCommunicationTypeDonationConfirmationWithReceipt" xml:space="preserve"><value>Donation payment confirmation with receipt</value></data>
+  <data name="EmailCommunicationTypeDonationConfirmation" xml:space="preserve"><value>Donation payment confirmation without receipt</value></data>
+  <data name="EmailCommunicationTypeSubscriptionConfirmationWithReceipt" xml:space="preserve"><value>Regular donation payment confirmation with receipt</value></data>
+  <data name="EmailCommunicationTypeSubscriptionConfirmation" xml:space="preserve"><value>Regular donation payment confirmation without receipt</value></data>
+  <data name="EmailCommunicationTypeMultibancoPaymentDetails" xml:space="preserve"><value>Multibanco payment details</value></data>
+  <data name="EmailCommunicationTypeMultibancoReminder" xml:space="preserve"><value>Multibanco payment reminder</value></data>
+  <data name="EmailCommunicationTypeSubscriptionPaymentFailed" xml:space="preserve"><value>Failed regular donation payment</value></data>
+  <data name="EmailCommunicationTestPaymentExclusion" xml:space="preserve"><value>Payments, references, and subscriptions in these samples are fictitious. The test only sends the email, does not create or change donations or payments, and does not attach a receipt PDF.</value></data>
   <data name="EmailCommunicationTestButton" xml:space="preserve"><value>Send communication test</value></data>
   <data name="EmailCommunicationTestSent" xml:space="preserve"><value>Communication test sent to {0}.</value></data>
   <data name="EmailCommunicationTestSendFailed" xml:space="preserve"><value>The communication test could not be sent. See the error details below.</value></data>

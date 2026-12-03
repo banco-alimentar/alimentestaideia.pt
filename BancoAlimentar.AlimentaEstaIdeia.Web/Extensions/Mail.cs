@@ -200,6 +200,8 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Extensions
         {
             this.LastSendError = null;
 
+            body = EmailHtmlTemplate.Apply(body, configuration[EmailHtmlTemplate.ConfigurationKey]);
+
             bool localCapture = LocalEmailCapture.IsEnabled(configuration);
             if (!localCapture && !Convert.ToBoolean(configuration["IsEmailEnabled"]))
             {

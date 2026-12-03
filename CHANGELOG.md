@@ -6,7 +6,34 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- Show the communication test options on [/Admin/EmailTest](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/EmailTest.cshtml) as a table with an email name, send conditions, and a per-row send button.
+  - **Context:** Administrators had to select a communication type from a dropdown before sending a sample.
+  - **Options considered:** Keep the dropdown or show all testable email communications and their triggers at once.
+  - **Decision:** Use a localized table and preserve the existing sample-send handler and saved recipient.
+  - **Rollout:** Deploy the web application. No schema migration is required.
+- Ensure outgoing emails show the shared header image only by removing body images in [EmailHtmlTemplate](BancoAlimentar.AlimentaEstaIdeia.Web/Extensions/EmailHtmlTemplate.cs) and removing duplicate logos from payment email templates.
+  - **Context:** Several payment email templates included their own logo, duplicating the image in the shared email header.
+  - **Options considered:** Remove known duplicate logos from each template or prevent all body images from appearing in wrapped emails.
+  - **Decision:** Remove existing duplicate logos, and strip body image tags in the shared sender so every wrapped email keeps its image in the header only.
+  - **Rollout:** Deploy the web application. No schema migration is required.
+
 ### Added
+- Remember the test recipient on [/Admin/EmailTest](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/EmailTest.cshtml) with a one-year, HttpOnly cookie scoped to that page.
+  - **Context:** Administrators had to re-enter the recipient for each email test.
+  - **Options considered:** Keep the recipient only for the current request or retain it in a browser cookie.
+  - **Decision:** Restore a valid recipient cookie on page load and refresh it after a valid test form submission, including when sending is unavailable. Mark the cookie HttpOnly and SameSite Strict.
+  - **Rollout:** Deploy the web application. No schema migration is required.
+- Add the [email catalog and template manager](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/Emails.cshtml) for SuperAdmins.
+  - **Context:** The admin tools could send a few sample messages, but did not provide one catalog of application emails or a way to manage a consistent HTML layout.
+  - **Options considered:** Store a template in the deployed web files, add a new template table, or use the existing tenant `Configurations` table and cache revision mechanism.
+  - **Decision:** Save one shared HTML shell per tenant in `Configurations`, apply it in the shared mail sender, and use the durable cache revision mechanism so active instances reload saved changes. The default shell uses inline responsive styles, the site logo, and the site's primary blue (`#005ea8`); saved copies of the former green accent are normalized when rendered.
+  - **Rollout:** Deploy the web application; no schema migration is required. SuperAdmins can save the template from `/Admin/Emails`. Test sends use fictitious sample content and values.
+- Add payment email samples to the [/Admin/EmailTest communication list](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/EmailTest.cshtml), including Multibanco payment details and reminders.
+  - **Context:** The communication test dropdown covered account emails only, even though the application also sends donation confirmations, Multibanco details and reminders, and subscription payment notices.
+  - **Options considered:** Leave payment emails to separate testing tools, or reuse the existing test-send flow with sample values and the production HTML files.
+  - **Decision:** Use the existing communication test flow to send samples for each payment email type, using its configured subject and template with fictitious donation, reference, and subscription details.
+  - **Rollout:** Deploy the web application. No schema migration is required; samples send only to the admin-entered test recipient.
 - Move homepage image management to [its own admin page](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/HomepageImage/Index.cshtml), add responsive WebP image variants, and serve them through the [homepage](BancoAlimentar.AlimentaEstaIdeia.Web/Pages/Index.cshtml).
   - **Context:** Homepage image management was part of campaign administration, and the homepage served a single PNG regardless of screen size.
   - **Options considered:** Keep using the original upload, use ImageSharp, or use the already-versioned SkiaSharp dependency with platform runtime assets.

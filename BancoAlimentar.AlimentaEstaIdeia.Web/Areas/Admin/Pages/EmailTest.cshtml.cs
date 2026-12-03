@@ -9,8 +9,12 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages
     using System;
     using System.Collections.Generic;
     using System.ComponentModel.DataAnnotations;
+    using System.IO;
+    using System.Net;
     using BancoAlimentar.AlimentaEstaIdeia.Web.Extensions;
     using Microsoft.AspNetCore.Authorization;
+    using Microsoft.AspNetCore.Hosting;
+    using Microsoft.AspNetCore.Http;
     using Microsoft.AspNetCore.Mvc;
     using Microsoft.AspNetCore.Mvc.RazorPages;
     using Microsoft.Extensions.Configuration;
@@ -23,7 +27,10 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages
     [Authorize(Policy = "AdminArea")]
     public class EmailTestModel : PageModel
     {
+        private const string RecipientCookieName = "AdminEmailTestRecipient";
+
         private readonly IConfiguration configuration;
+        private readonly IWebHostEnvironment webHostEnvironment;
         private readonly IMail mail;
         private readonly IStringLocalizer<AdminSharedResources> localizer;
         private readonly IStringLocalizer<IdentitySharedResources> identityLocalizer;
@@ -33,18 +40,21 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages
         /// Initializes a new instance of the <see cref="EmailTestModel"/> class.
         /// </summary>
         /// <param name="configuration">Tenant-resolved application configuration.</param>
+        /// <param name="webHostEnvironment">Web host environment.</param>
         /// <param name="mail">Email sender.</param>
         /// <param name="localizer">Page localizer.</param>
         /// <param name="identityLocalizer">Identity email localizer.</param>
         /// <param name="logger">Page logger.</param>
         public EmailTestModel(
             IConfiguration configuration,
+            IWebHostEnvironment webHostEnvironment,
             IMail mail,
             IStringLocalizer<AdminSharedResources> localizer,
             IStringLocalizer<IdentitySharedResources> identityLocalizer,
             ILogger<EmailTestModel> logger)
         {
             this.configuration = configuration;
+            this.webHostEnvironment = webHostEnvironment;
             this.mail = mail;
             this.localizer = localizer;
             this.identityLocalizer = identityLocalizer;
@@ -65,20 +75,27 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages
         public string TestEmailAddress { get; set; }
 
         /// <summary>
-        /// Gets or sets the non-payment communication to test.
+        /// Gets or sets the email communication type to test.
         /// </summary>
         [BindProperty]
         public string? TestCommunicationType { get; set; }
 
         /// <summary>
-        /// Gets the non-payment communication types supported by the test page.
+        /// Gets the account and payment email types supported by the test page.
         /// </summary>
         public IReadOnlyList<CommunicationOption> CommunicationOptions => new List<CommunicationOption>
         {
-            new CommunicationOption("EmailConfirmation", this.localizer["EmailCommunicationTypeEmailConfirmation"].Value),
-            new CommunicationOption("PasswordReset", this.localizer["EmailCommunicationTypePasswordReset"].Value),
-            new CommunicationOption("EmailLoginCode", this.localizer["EmailCommunicationTypeEmailLoginCode"].Value),
-            new CommunicationOption("ExternalLoginVerification", this.localizer["EmailCommunicationTypeExternalLoginVerification"].Value),
+            new CommunicationOption("EmailConfirmation", this.localizer["EmailCommunicationTypeEmailConfirmation"].Value, this.localizer["EmailCommunicationDescriptionEmailConfirmation"].Value),
+            new CommunicationOption("PasswordReset", this.localizer["EmailCommunicationTypePasswordReset"].Value, this.localizer["EmailCommunicationDescriptionPasswordReset"].Value),
+            new CommunicationOption("EmailLoginCode", this.localizer["EmailCommunicationTypeEmailLoginCode"].Value, this.localizer["EmailCommunicationDescriptionEmailLoginCode"].Value),
+            new CommunicationOption("ExternalLoginVerification", this.localizer["EmailCommunicationTypeExternalLoginVerification"].Value, this.localizer["EmailCommunicationDescriptionExternalLoginVerification"].Value),
+            new CommunicationOption("DonationConfirmationWithReceipt", this.localizer["EmailCommunicationTypeDonationConfirmationWithReceipt"].Value, this.localizer["EmailCommunicationDescriptionDonationConfirmationWithReceipt"].Value),
+            new CommunicationOption("DonationConfirmation", this.localizer["EmailCommunicationTypeDonationConfirmation"].Value, this.localizer["EmailCommunicationDescriptionDonationConfirmation"].Value),
+            new CommunicationOption("SubscriptionConfirmationWithReceipt", this.localizer["EmailCommunicationTypeSubscriptionConfirmationWithReceipt"].Value, this.localizer["EmailCommunicationDescriptionSubscriptionConfirmationWithReceipt"].Value),
+            new CommunicationOption("SubscriptionConfirmation", this.localizer["EmailCommunicationTypeSubscriptionConfirmation"].Value, this.localizer["EmailCommunicationDescriptionSubscriptionConfirmation"].Value),
+            new CommunicationOption("MultibancoPaymentDetails", this.localizer["EmailCommunicationTypeMultibancoPaymentDetails"].Value, this.localizer["EmailCommunicationDescriptionMultibancoPaymentDetails"].Value),
+            new CommunicationOption("MultibancoReminder", this.localizer["EmailCommunicationTypeMultibancoReminder"].Value, this.localizer["EmailCommunicationDescriptionMultibancoReminder"].Value),
+            new CommunicationOption("SubscriptionPaymentFailed", this.localizer["EmailCommunicationTypeSubscriptionPaymentFailed"].Value, this.localizer["EmailCommunicationDescriptionSubscriptionPaymentFailed"].Value),
         };
 
         /// <summary>
@@ -104,6 +121,12 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages
         public void OnGet()
         {
             this.LoadSettings();
+
+            if (this.Request.Cookies.TryGetValue(RecipientCookieName, out string savedRecipient)
+                && new EmailAddressAttribute().IsValid(savedRecipient))
+            {
+                this.TestEmailAddress = savedRecipient;
+            }
         }
 
         /// <summary>
@@ -118,6 +141,8 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages
             {
                 return this.Page();
             }
+
+            this.SaveRecipientCookie();
 
             if (!this.Settings.IsEmailEnabled)
             {
@@ -158,7 +183,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages
         }
 
         /// <summary>
-        /// Sends a representative non-payment communication using the normal mail pipeline.
+        /// Sends a representative account or payment email using the normal mail pipeline.
         /// </summary>
         /// <returns>The result page.</returns>
         public IActionResult OnPostSendCommunication()
@@ -169,6 +194,8 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages
             {
                 return this.Page();
             }
+
+            this.SaveRecipientCookie();
 
             if (!this.Settings.IsEmailEnabled)
             {
@@ -210,7 +237,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages
             if (sent)
             {
                 this.logger.LogInformation(
-                    "Administrator tested non-payment communication {CommunicationType} to {EmailAddress}.",
+                    "Administrator tested email communication {CommunicationType} to {EmailAddress}.",
                     this.TestCommunicationType,
                     this.TestEmailAddress);
                 this.StatusMessage = this.localizer["EmailCommunicationTestSent", this.TestEmailAddress].Value;
@@ -218,7 +245,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages
             else
             {
                 this.logger.LogWarning(
-                    "Administrator non-payment communication test failed for {CommunicationType}.",
+                    "Administrator email communication test failed for {CommunicationType}.",
                     this.TestCommunicationType);
                 this.ErrorMessage = this.localizer["EmailCommunicationTestSendFailed"].Value;
                 this.ErrorDetail = this.mail.LastSendError ?? this.localizer["EmailCommunicationTestUnknownError"].Value;
@@ -232,6 +259,21 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages
         {
             return !string.IsNullOrWhiteSpace(value)
                 && !(value.StartsWith("#{", StringComparison.Ordinal) && value.EndsWith("}#", StringComparison.Ordinal));
+        }
+
+        private void SaveRecipientCookie()
+        {
+            this.Response.Cookies.Append(
+                RecipientCookieName,
+                this.TestEmailAddress,
+                new CookieOptions
+                {
+                    Expires = DateTimeOffset.UtcNow.AddYears(1),
+                    HttpOnly = true,
+                    Secure = this.Request.IsHttps,
+                    SameSite = SameSiteMode.Strict,
+                    Path = "/Admin/EmailTest",
+                });
         }
 
         private (string Subject, string Body) BuildCommunication(string communicationType)
@@ -262,8 +304,104 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages
                 "ExternalLoginVerification" => (
                     this.identityLocalizer["ExternalLoginEmailVerificationSubject"].Value,
                     $"<p>{testMarker}</p>{string.Format(this.identityLocalizer["ExternalLoginEmailVerificationBody"].Value, "123456", "Microsoft")}"),
+                "DonationConfirmationWithReceipt" => this.BuildPaymentCommunication(
+                    this.configuration["Email.ConfirmPaymentWithInvoice.Subject"],
+                    "Email.ConfirmPaymentWithInvoice.Body.Path",
+                    "Email.ConfirmPaymentWithInvoice.htm",
+                    testMarker),
+                "DonationConfirmation" => this.BuildPaymentCommunication(
+                    this.configuration["Email.ConfirmPaymentNoInvoice.Subject"],
+                    "Email.ConfirmPaymentNoInvoice.Body.Path",
+                    "Email.ConfirmPaymentNoInvoice.htm",
+                    testMarker),
+                "SubscriptionConfirmationWithReceipt" => this.BuildPaymentCommunication(
+                    this.configuration["Email.Subscription.ConfirmPaymentWithInvoice.Subject"],
+                    "Email.Subscription.ConfirmPaymentWithInvoice.Body.Path",
+                    "Email.Subscription.ConfirmPaymentWithInvoice.htm",
+                    testMarker),
+                "SubscriptionConfirmation" => this.BuildPaymentCommunication(
+                    this.configuration["Email.ConfirmPaymentNoInvoice.Subject"],
+                    "Email.ConfirmPaymentNoInvoice.Body.Path",
+                    "Email.ConfirmPaymentNoInvoice.htm",
+                    testMarker),
+                "MultibancoPaymentDetails" => this.BuildMultibancoPaymentDetails(testMarker),
+                "MultibancoReminder" => this.BuildMultibancoReminder(testMarker),
+                "SubscriptionPaymentFailed" => this.BuildSubscriptionPaymentFailed(testMarker),
                 _ => default,
             };
+        }
+
+        private (string Subject, string Body) BuildPaymentCommunication(
+            string subject,
+            string templatePathKey,
+            string defaultTemplateFile,
+            string testMarker)
+        {
+            string body = this.ReadEmailTemplate(templatePathKey, defaultTemplateFile);
+            string publicDonationId = "11111111-2222-4333-8444-555555555555";
+            body = body
+                .Replace("{donationId}", "12345", StringComparison.Ordinal)
+                .Replace("{paymentId}", "67890", StringComparison.Ordinal)
+                .Replace("{PaymentSystem}", "Multibanco", StringComparison.Ordinal)
+                .Replace("{publicDonationId}", publicDonationId, StringComparison.Ordinal)
+                .Replace("{invoiceDownloadUrl}", "https://localhost:5051/Identity/Account/Manage/Invoices", StringComparison.Ordinal)
+                .Replace("{Scheme}", "https", StringComparison.Ordinal)
+                .Replace("{Host}", "localhost:5051", StringComparison.Ordinal)
+                .Replace("{publicSubscriptionId}", "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee", StringComparison.Ordinal)
+                .Replace("{referralCampaignName}", string.Empty, StringComparison.Ordinal);
+
+            return (subject, this.AddTestMarker(body, testMarker));
+        }
+
+        private (string Subject, string Body) BuildMultibancoPaymentDetails(string testMarker)
+        {
+            string body = this.ReadEmailTemplate("Email.ReferenceToDonor.Body.Path", "Email.ReferenceToDonor.htm");
+            body = string.Format(body, "12345", "123 456 789", "25,00");
+            return (this.configuration["Email.ReferenceToDonor.Subject"], this.AddTestMarker(body, testMarker));
+        }
+
+        private (string Subject, string Body) BuildMultibancoReminder(string testMarker)
+        {
+            string body = this.ReadEmailTemplate("Email.MultibancoReminder.Body.Path", "Email.MultibancoReminder.htm");
+            string paymentUrl = "https://localhost:5051/Payment?publicId=11111111-2222-4333-8444-555555555555";
+            body = body
+                .Replace("{donationDate}", "14/03/2026 11:30", StringComparison.Ordinal)
+                .Replace("{donationAmount}", "25,00", StringComparison.Ordinal)
+                .Replace("{foodBank}", "Banco Alimentar de Lisboa", StringComparison.Ordinal)
+                .Replace("{serviceEntity}", "12345", StringComparison.Ordinal)
+                .Replace("{serviceReference}", "123 456 789", StringComparison.Ordinal)
+                .Replace("{paymentAmount}", "25,00", StringComparison.Ordinal)
+                .Replace("{donationDetailsUrl}", WebUtility.HtmlEncode(paymentUrl), StringComparison.Ordinal);
+            return (this.configuration["Email.MultibancoReminder.Subject"], this.AddTestMarker(body, testMarker));
+        }
+
+        private (string Subject, string Body) BuildSubscriptionPaymentFailed(string testMarker)
+        {
+            string body = this.ReadEmailTemplate("Email.Subscription.PaymentFailed.Body.Path", "Email.Subscription.PaymentFailed.htm")
+                .Replace("{donorName}", "Ana Silva", StringComparison.Ordinal)
+                .Replace("{amount}", "10,00", StringComparison.Ordinal)
+                .Replace("{subscriptionUrl}", "https://localhost:5051/Identity/Account/Manage/Subscriptions/Details?publicId=aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee", StringComparison.Ordinal);
+            return (this.configuration["Email.Subscription.PaymentFailed.Subject"], this.AddTestMarker(body, testMarker));
+        }
+
+        private string AddTestMarker(string body, string testMarker)
+        {
+            int bodyTagStart = body.IndexOf("<body", StringComparison.OrdinalIgnoreCase);
+            if (bodyTagStart < 0)
+            {
+                return $"<p>{testMarker}</p>{body}";
+            }
+
+            int contentStart = body.IndexOf('>', bodyTagStart);
+            return contentStart < 0
+                ? $"<p>{testMarker}</p>{body}"
+                : body.Insert(contentStart + 1, $"<p>{testMarker}</p>");
+        }
+
+        private string ReadEmailTemplate(string pathKey, string defaultTemplateFile)
+        {
+            string templatePath = this.configuration[pathKey] ?? defaultTemplateFile;
+            return System.IO.File.ReadAllText(Path.Combine(this.webHostEnvironment.WebRootPath, templatePath));
         }
 
         private void LoadSettings()
@@ -399,10 +537,12 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages
             /// </summary>
             /// <param name="value">Stable option value.</param>
             /// <param name="displayName">Localized display name.</param>
-            public CommunicationOption(string value, string displayName)
+            /// <param name="description">Localized description of when the email is sent.</param>
+            public CommunicationOption(string value, string displayName, string description)
             {
                 this.Value = value;
                 this.DisplayName = displayName;
+                this.Description = description;
             }
 
             /// <summary>
@@ -414,6 +554,11 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages
             /// Gets the localized display name.
             /// </summary>
             public string DisplayName { get; }
+
+            /// <summary>
+            /// Gets the localized description of when the email is sent.
+            /// </summary>
+            public string Description { get; }
         }
     }
 }

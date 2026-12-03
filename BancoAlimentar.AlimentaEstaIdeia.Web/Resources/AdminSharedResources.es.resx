@@ -277,14 +277,36 @@
   <data name="EmailTestSendFailed" xml:space="preserve"><value>No se pudo enviar el email de prueba. Consulte los registros de la aplicación para más detalles.</value></data>
   <data name="EmailTestUnknownError" xml:space="preserve"><value>El servicio de email no devolvió detalles técnicos del error.</value></data>
   <data name="EmailCommunicationTestHeading" xml:space="preserve"><value>Probar comunicaciones</value></data>
-  <data name="EmailCommunicationTestDescription" xml:space="preserve"><value>Envíe un mensaje de prueba representativo de las comunicaciones de cuenta. Las comunicaciones de pagos no están disponibles en esta función.</value></data>
+  <data name="EmailCommunicationTestDescription" xml:space="preserve"><value>Envíe correos de prueba representativos de la cuenta y los pagos con datos ficticios.</value></data>
+  <data name="EmailCommunicationTableName" xml:space="preserve"><value>Nombre</value></data>
+  <data name="EmailCommunicationTableWhenSent" xml:space="preserve"><value>Cuándo se envía</value></data>
+  <data name="EmailCommunicationTableAction" xml:space="preserve"><value>Acción</value></data>
+  <data name="EmailCommunicationSendButton" xml:space="preserve"><value>Enviar</value></data>
+  <data name="EmailCommunicationDescriptionEmailConfirmation" xml:space="preserve"><value>Se envía cuando alguien se registra o cambia su correo y debe confirmarlo.</value></data>
+  <data name="EmailCommunicationDescriptionPasswordReset" xml:space="preserve"><value>Se envía después de solicitar el restablecimiento de la contraseña.</value></data>
+  <data name="EmailCommunicationDescriptionEmailLoginCode" xml:space="preserve"><value>Se envía cuando alguien elige iniciar sesión con un código por email.</value></data>
+  <data name="EmailCommunicationDescriptionExternalLoginVerification" xml:space="preserve"><value>Se envía para verificar un inicio de sesión externo o vincular una cuenta.</value></data>
+  <data name="EmailCommunicationDescriptionDonationConfirmationWithReceipt" xml:space="preserve"><value>Se envía al confirmarse el pago de una donación puntual cuando se solicita recibo.</value></data>
+  <data name="EmailCommunicationDescriptionDonationConfirmation" xml:space="preserve"><value>Se envía al confirmarse el pago de una donación puntual sin recibo solicitado.</value></data>
+  <data name="EmailCommunicationDescriptionSubscriptionConfirmationWithReceipt" xml:space="preserve"><value>Se envía al confirmarse un pago de donación periódica cuando se solicita recibo.</value></data>
+  <data name="EmailCommunicationDescriptionSubscriptionConfirmation" xml:space="preserve"><value>Se envía al confirmarse un pago de donación periódica sin recibo solicitado.</value></data>
+  <data name="EmailCommunicationDescriptionMultibancoPaymentDetails" xml:space="preserve"><value>Se envía cuando se crea una donación con datos de pago Multibanco.</value></data>
+  <data name="EmailCommunicationDescriptionMultibancoReminder" xml:space="preserve"><value>Se envía como recordatorio cuando una donación Multibanco sigue pendiente de pago.</value></data>
+  <data name="EmailCommunicationDescriptionSubscriptionPaymentFailed" xml:space="preserve"><value>Se envía cuando no se puede cobrar un pago de donación periódica.</value></data>
   <data name="EmailCommunicationType" xml:space="preserve"><value>Tipo de comunicación</value></data>
   <data name="EmailCommunicationTypePlaceholder" xml:space="preserve"><value>Seleccione una comunicación</value></data>
   <data name="EmailCommunicationTypeEmailConfirmation" xml:space="preserve"><value>Confirmación de email (registro o cambio)</value></data>
   <data name="EmailCommunicationTypePasswordReset" xml:space="preserve"><value>Restablecimiento de contraseña</value></data>
   <data name="EmailCommunicationTypeEmailLoginCode" xml:space="preserve"><value>Código de inicio de sesión por email</value></data>
   <data name="EmailCommunicationTypeExternalLoginVerification" xml:space="preserve"><value>Verificación para vincular una cuenta Microsoft</value></data>
-  <data name="EmailCommunicationTestPaymentExclusion" xml:space="preserve"><value>Esta prueba no crea usuarios, tokens, pagos ni suscripciones. El email contiene valores de ejemplo y no realiza ninguna acción de cuenta.</value></data>
+  <data name="EmailCommunicationTypeDonationConfirmationWithReceipt" xml:space="preserve"><value>Confirmación de pago de donación con recibo</value></data>
+  <data name="EmailCommunicationTypeDonationConfirmation" xml:space="preserve"><value>Confirmación de pago de donación sin recibo</value></data>
+  <data name="EmailCommunicationTypeSubscriptionConfirmationWithReceipt" xml:space="preserve"><value>Confirmación de pago de donación periódica con recibo</value></data>
+  <data name="EmailCommunicationTypeSubscriptionConfirmation" xml:space="preserve"><value>Confirmación de pago de donación periódica sin recibo</value></data>
+  <data name="EmailCommunicationTypeMultibancoPaymentDetails" xml:space="preserve"><value>Datos de pago Multibanco</value></data>
+  <data name="EmailCommunicationTypeMultibancoReminder" xml:space="preserve"><value>Recordatorio de pago Multibanco</value></data>
+  <data name="EmailCommunicationTypeSubscriptionPaymentFailed" xml:space="preserve"><value>Error en el pago de una donación periódica</value></data>
+  <data name="EmailCommunicationTestPaymentExclusion" xml:space="preserve"><value>Los pagos, referencias y suscripciones de estas muestras son ficticios. La prueba solo envía el correo, no crea ni modifica donaciones o pagos y no adjunta un recibo PDF.</value></data>
   <data name="EmailCommunicationTestButton" xml:space="preserve"><value>Enviar comunicación de prueba</value></data>
   <data name="EmailCommunicationTestSent" xml:space="preserve"><value>Comunicación de prueba enviada a {0}.</value></data>
   <data name="EmailCommunicationTestSendFailed" xml:space="preserve"><value>No se pudo enviar la comunicación de prueba. Consulte los detalles del error a continuación.</value></data>
