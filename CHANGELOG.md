@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Changed
+- Resolve the shared email header image URL from the current application request in [EmailHtmlTemplate](BancoAlimentar.AlimentaEstaIdeia.Web/Extensions/EmailHtmlTemplate.cs) and [Mail](BancoAlimentar.AlimentaEstaIdeia.Web/Extensions/Mail.cs).
+  - **Context:** Emails sent from an Azure development slot referenced the local development image URL `https://localhost:5051/img/saco-banco-alimentar.png`.
+  - **Options considered:** Hard-code the public site URL or build the URL from the active request host, with an optional configured base URL for background sends.
+  - **Decision:** Use the current HTTP request scheme, host, and path base; use `Email:BaseUrl` when there is no request. Convert the previous localhost URL in saved templates and document the `{baseUrl}` template placeholder.
+  - **Rollout:** Deploy the web application. No schema migration is required; saved templates are normalized when rendered.
 - Show the communication test options on [/Admin/EmailTest](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/EmailTest.cshtml) as a table with an email name, send conditions, and a per-row send button.
   - **Context:** Administrators had to select a communication type from a dropdown before sending a sample.
   - **Options considered:** Keep the dropdown or show all testable email communications and their triggers at once.

@@ -44,6 +44,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Extensions
         private readonly NifApiValidator nifApiValidator;
         private readonly IInvoiceDownloadTokenService invoiceDownloadTokenService;
         private readonly IServiceScopeFactory serviceScopeFactory;
+        private readonly IHttpContextAccessor httpContextAccessor;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="Mail"/> class.
@@ -58,6 +59,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Extensions
         /// <param name="nifApiValidator">Nif API validation.</param>
         /// <param name="invoiceDownloadTokenService">Signed invoice download token service.</param>
         /// <param name="serviceScopeFactory">Service scope factory for isolated email-audit writes.</param>
+        /// <param name="httpContextAccessor">Accessor for the current request host.</param>
         public Mail(
             IViewRenderService renderService,
             IWebHostEnvironment webHostEnvironment,
@@ -68,7 +70,8 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Extensions
             IWebHostEnvironment env,
             NifApiValidator nifApiValidator,
             IInvoiceDownloadTokenService invoiceDownloadTokenService,
-            IServiceScopeFactory serviceScopeFactory)
+            IServiceScopeFactory serviceScopeFactory,
+            IHttpContextAccessor httpContextAccessor)
         {
             this.renderService = renderService;
             this.webHostEnvironment = webHostEnvironment;
@@ -80,6 +83,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Extensions
             this.nifApiValidator = nifApiValidator;
             this.invoiceDownloadTokenService = invoiceDownloadTokenService;
             this.serviceScopeFactory = serviceScopeFactory;
+            this.httpContextAccessor = httpContextAccessor;
         }
 
         /// <inheritdoc/>
@@ -200,7 +204,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Extensions
         {
             this.LastSendError = null;
 
-            body = EmailHtmlTemplate.Apply(body, configuration[EmailHtmlTemplate.ConfigurationKey]);
+            body = EmailHtmlTemplate.Apply(body, configuration[EmailHtmlTemplate.ConfigurationKey], this.GetEmailBaseUrl(configuration));
 
             bool localCapture = LocalEmailCapture.IsEnabled(configuration);
             if (!localCapture && !Convert.ToBoolean(configuration["IsEmailEnabled"]))
@@ -476,6 +480,20 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Extensions
                         { "Operation", "RecordEmailCommunication" },
                     });
             }
+        }
+
+        private string? GetEmailBaseUrl(IConfiguration emailConfiguration)
+        {
+            HttpRequest? request = this.httpContextAccessor.HttpContext?.Request;
+            if (request != null
+                && request.Host.HasValue
+                && (string.Equals(request.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(request.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)))
+            {
+                return $"{request.Scheme}://{request.Host}{request.PathBase}";
+            }
+
+            return emailConfiguration["Email:BaseUrl"];
         }
     }
 }
