@@ -6,7 +6,56 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- Preserve homepage image processing failures in [HomepageImageStorage](BancoAlimentar.AlimentaEstaIdeia.Web/Services/HomepageImageStorage.cs) and make upload validation tolerate an unset localized test result in [IndexModel](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/HomepageImage/Index.cshtml.cs).
+  - **Context:** Azure run 2924 failed the homepage image upload test after it entered the invalid-image handler. The original processing exception was discarded, and the mocked localizer returned null. Replacing the fixture with a decoder-valid PNG did not change the Azure failure.
+  - **Options considered:** Continue changing the image fixture, suppress the failure, or preserve the underlying processing exception and prevent null localization output from masking it.
+  - **Decision:** Log and retain the image-processing exception, capture it in the integration test, and use the resource key if a localizer returns null. This provides the evidence needed to identify the Azure-specific cause without changing successful uploads.
+  - **Rollout:** Run the Release build and all test suites locally, then push and inspect Azure validation logs. No database migration is required.
+- Resolve the remaining StyleCop build failure in [ReviewerSession](BancoAlimentar.AlimentaEstaIdeia.Tools.CleanProdHarden/Hosting/ReviewerSession.cs).
+  - **Context:** Azure PR build 2922 compiled the solution until SA1516 reported that the `ReviewerName` accessors needed a blank line between them.
+  - **Options considered:** Suppress the analyzer or format the accessors according to the existing StyleCop rules.
+  - **Decision:** Add the required blank line without changing runtime behavior.
+  - **Rollout:** Push the fix to the PR branch and rerun Azure validation. No migration or manual deployment step is required.
+
+### Changed
+- Update [central package versions](Directory.Packages.props) for Microsoft Graph, QRCoder, Selenium, SkiaSharp, and StyleCop.Analyzers.
+  - **Context:** The listed dependencies had updates available, including SkiaSharp native asset packages and a newer StyleCop analyzer.
+  - **Options considered:** Keep current versions or update the requested packages together while aligning pinned SkiaSharp native assets.
+  - **Decision:** Apply the requested versions: Microsoft.Graph 6.12.0, QRCoder 1.9.0, Selenium 4.54.0, SkiaSharp 4.159.0 for the requested packages, and StyleCop.Analyzers 1.3.180.
+  - **Rollout:** Restore and build the solution. No database migration is required.
+- Resolve the shared email header image URL from the current application request in [EmailHtmlTemplate](BancoAlimentar.AlimentaEstaIdeia.Web/Extensions/EmailHtmlTemplate.cs) and [Mail](BancoAlimentar.AlimentaEstaIdeia.Web/Extensions/Mail.cs).
+  - **Context:** Emails sent from an Azure development slot referenced the local development image URL `https://localhost:5051/img/saco-banco-alimentar.png`.
+  - **Options considered:** Hard-code the public site URL or build the URL from the active request host, with an optional configured base URL for background sends.
+  - **Decision:** Use the current HTTP request scheme, host, and path base; use `Email:BaseUrl` when there is no request. Convert the previous localhost URL in saved templates and document the `{baseUrl}` template placeholder.
+  - **Rollout:** Deploy the web application. No schema migration is required; saved templates are normalized when rendered.
+- Show the communication test options on [/Admin/EmailTest](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/EmailTest.cshtml) as a table with an email name, send conditions, and a per-row send button.
+  - **Context:** Administrators had to select a communication type from a dropdown before sending a sample.
+  - **Options considered:** Keep the dropdown or show all testable email communications and their triggers at once.
+  - **Decision:** Use a localized table and preserve the existing sample-send handler and saved recipient.
+  - **Rollout:** Deploy the web application. No schema migration is required.
+- Ensure outgoing emails show the shared header image only by removing body images in [EmailHtmlTemplate](BancoAlimentar.AlimentaEstaIdeia.Web/Extensions/EmailHtmlTemplate.cs) and removing duplicate logos from payment email templates.
+  - **Context:** Several payment email templates included their own logo, duplicating the image in the shared email header.
+  - **Options considered:** Remove known duplicate logos from each template or prevent all body images from appearing in wrapped emails.
+  - **Decision:** Remove existing duplicate logos, and strip body image tags in the shared sender so every wrapped email keeps its image in the header only.
+  - **Rollout:** Deploy the web application. No schema migration is required.
+
 ### Added
+- Remember the test recipient on [/Admin/EmailTest](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/EmailTest.cshtml) with a one-year, HttpOnly cookie scoped to that page.
+  - **Context:** Administrators had to re-enter the recipient for each email test.
+  - **Options considered:** Keep the recipient only for the current request or retain it in a browser cookie.
+  - **Decision:** Restore a valid recipient cookie on page load and refresh it after a valid test form submission, including when sending is unavailable. Mark the cookie HttpOnly and SameSite Strict.
+  - **Rollout:** Deploy the web application. No schema migration is required.
+- Add the [email catalog and template manager](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/Emails.cshtml) for SuperAdmins.
+  - **Context:** The admin tools could send a few sample messages, but did not provide one catalog of application emails or a way to manage a consistent HTML layout.
+  - **Options considered:** Store a template in the deployed web files, add a new template table, or use the existing tenant `Configurations` table and cache revision mechanism.
+  - **Decision:** Save one shared HTML shell per tenant in `Configurations`, apply it in the shared mail sender, and use the durable cache revision mechanism so active instances reload saved changes. The default shell uses inline responsive styles, the site logo, and the site's primary blue (`#005ea8`); saved copies of the former green accent are normalized when rendered.
+  - **Rollout:** Deploy the web application; no schema migration is required. SuperAdmins can save the template from `/Admin/Emails`. Test sends use fictitious sample content and values.
+- Add payment email samples to the [/Admin/EmailTest communication list](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/EmailTest.cshtml), including Multibanco payment details and reminders.
+  - **Context:** The communication test dropdown covered account emails only, even though the application also sends donation confirmations, Multibanco details and reminders, and subscription payment notices.
+  - **Options considered:** Leave payment emails to separate testing tools, or reuse the existing test-send flow with sample values and the production HTML files.
+  - **Decision:** Use the existing communication test flow to send samples for each payment email type, using its configured subject and template with fictitious donation, reference, and subscription details.
+  - **Rollout:** Deploy the web application. No schema migration is required; samples send only to the admin-entered test recipient.
 - Move homepage image management to [its own admin page](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/HomepageImage/Index.cshtml), add responsive WebP image variants, and serve them through the [homepage](BancoAlimentar.AlimentaEstaIdeia.Web/Pages/Index.cshtml).
   - **Context:** Homepage image management was part of campaign administration, and the homepage served a single PNG regardless of screen size.
   - **Options considered:** Keep using the original upload, use ImageSharp, or use the already-versioned SkiaSharp dependency with platform runtime assets.
@@ -46,6 +95,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - **Rollout:** Deploy the web application and rerun Lighthouse in Edge. No schema migration is required.
 
 ### Fixed
+- Align [SkiaSharp and HarfBuzz packages](Directory.Packages.props) with SkiaSharp 4.159.0.
+  - **Context:** Azure build 2926 loaded SkiaSharp 4.159.0 with native `libSkiaSharp` 157.0 during homepage image upload tests, causing a native library version mismatch.
+  - **Options considered:** Change image processing to avoid SkiaSharp or align the transitive HarfBuzz and Linux native asset packages with the requested SkiaSharp version.
+  - **Decision:** Update `SkiaSharp.HarfBuzz` and `SkiaSharp.NativeAssets.Linux` to 4.159.0 and align `HarfBuzzSharp` plus its Linux, macOS, and Windows native assets at 15.0.0.100, the minimum required by SkiaSharp.HarfBuzz 4.159.0.
+  - **Rollout:** Restore packages, run the Release build and all test suites, then push and verify Azure validation. No database migration is required.
+- Fix StyleCop.Analyzers 1.3 diagnostics across [EF model overrides](BancoAlimentar.AlimentaEstaIdeia.Model/ApplicationDbContext.cs), [tenant initialization](BancoAlimentar.AlimentaEstaIdeia.Sas.Core/Middleware/TenantInitializationService.cs), [view and email services](BancoAlimentar.AlimentaEstaIdeia.Web/Pages/ViewRenderService.cs), [CleanProdHarden analysis and loaders](BancoAlimentar.AlimentaEstaIdeia.Tools.CleanProdHarden/Analysis/DuplicateGroupRules.cs), and [integration-test helpers](BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests/IntegrationTests/LocalEmailCaptureTests.cs).
+  - **Context:** StyleCop.Analyzers 1.3.180 introduced naming, file-header, accessor-layout, and conditional-formatting diagnostics; the required request accessor also broke direct `Mail` construction in integration tests.
+  - **Options considered:** Suppress the analyzer or conform the affected declarations and formatting to the analyzer rules.
+  - **Decision:** Match inherited parameter names, format conditional expressions consistently, split concrete report-service types into appropriately named files, and make the request accessor optional to preserve existing callers. The fixes preserve model behavior and test intent.
+  - **Rollout:** Rebuild the solution after restoring packages. No migration is required.
 - Restored the Release build for [CleanProdHarden batch review](BancoAlimentar.AlimentaEstaIdeia.Tools.CleanProdHarden/Components/Shared/BatchReview.razor).
   - **Context:** Azure DevOps reported `CS0246` because the component caught an undefined `WorkflowException`.
   - **Options considered:** Introduce a new exception type or remove the unused handler.
@@ -62,10 +121,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - **Decision:** Reuse the existing donation form pattern, which requires a dotted domain and reports the localized email validation message.
   - **Rollout:** Deploy the web application. Correct existing donor records with single-label domains separately; no schema migration is required.
 - Retried concurrent [Easypay generic payment notifications](BancoAlimentar.AlimentaEstaIdeia.Repository/DonationRepository.cs), with [regression tests](BancoAlimentar.AlimentaEstaIdeia.Repository.Tests/RelationalConcurrencyModelTests.cs).
-  - **Context:** `UpdatePaymentTransaction` could conflict with another update, report an uncommitted success, or acknowledge a capture for a different payment without recording it.
-  - **Options considered:** Ignore conflicts, retain separate capture evidence, or reject competing captures while retrying with current state.
-  - **Decision:** Retry up to three times, reload the donation before the payment, reject competing captures without replacing the confirmation, and emit success telemetry only after saving.
-  - **Rollout:** Deploy the application. Investigate rejected competing captures against provider evidence; no database migration or data script is required.
+  - **Context:** `UpdatePaymentTransaction` could conflict with another update, report an uncommitted success, or fail to retain an EasyPay-confirmed competing capture.
+  - **Options considered:** Ignore conflicts, reject competing captures without recording their provider completion, or retain each verified successful payment while preserving the donation's existing confirmed payment.
+  - **Decision:** Retry eligible concurrency conflicts up to three times, reload the donation before the payment, and save verified successful capture details even when another payment already confirms the donation. Keep the existing confirmation unchanged and retain the payment-page UI lock that disables repeat submissions.
+  - **Rollout:** Deploy the application. Reconcile any earlier rejected captures against provider evidence; no database migration or data script is required.
 - Kept Core pipeline validation stage-safe for pull requests without restoring Selenium.
   - **Context:** A GitHub PR to `master` queued Core despite `pr: none`. Removing Selenium left no stages after compile-time guards excluded release packaging, so Azure rejected the run because it had no root stage.
   - **Options considered:** Restore Selenium as a PR stage, expose the credentialed release stage and skip it at runtime, or include a credential-free no-op stage for excluded run contexts.

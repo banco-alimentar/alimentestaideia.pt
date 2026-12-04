@@ -74,23 +74,36 @@
 <form id="send-communication-test" method="post" asp-page-handler="SendCommunication">
     @Html.AntiForgeryToken()
     <div class="form-group mb-3">
-        <label asp-for="TestEmailAddress" class="form-label">@Localizer["Recipient"]</label>
-        <input asp-for="TestEmailAddress" class="form-control" type="email" autocomplete="email" />
+        <label for="CommunicationTestEmailAddress" class="form-label">@Localizer["Recipient"]</label>
+        <input id="CommunicationTestEmailAddress" name="TestEmailAddress" value="@Model.TestEmailAddress" class="form-control" type="email" autocomplete="email" required />
         <span asp-validation-for="TestEmailAddress" class="text-danger"></span>
     </div>
-    <div class="form-group mb-3">
-        <label asp-for="TestCommunicationType" class="form-label">@AdminSharedLocalizer["EmailCommunicationType"]</label>
-        <select asp-for="TestCommunicationType" class="form-select">
-            <option value="">@AdminSharedLocalizer["EmailCommunicationTypePlaceholder"]</option>
-            @foreach (var option in Model.CommunicationOptions)
-            {
-                <option value="@option.Value">@option.DisplayName</option>
-            }
-        </select>
-        <span asp-validation-for="TestCommunicationType" class="text-danger"></span>
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">@AdminSharedLocalizer["EmailCommunicationTableName"]</th>
+                    <th scope="col">@AdminSharedLocalizer["EmailCommunicationTableWhenSent"]</th>
+                    <th scope="col">@AdminSharedLocalizer["EmailCommunicationTableAction"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var option in Model.CommunicationOptions)
+                {
+                    <tr>
+                        <th scope="row">@option.DisplayName</th>
+                        <td>@option.Description</td>
+                        <td>
+                            <button type="submit" asp-page-handler="SendCommunication" name="TestCommunicationType" value="@option.Value" class="btn btn-primary btn-sm">
+                                @AdminSharedLocalizer["EmailCommunicationSendButton"]
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     </div>
     <div class="alert alert-info" role="note">@AdminSharedLocalizer["EmailCommunicationTestPaymentExclusion"]</div>
-    <button type="submit" class="btn btn-primary">@AdminSharedLocalizer["EmailCommunicationTestButton"]</button>
 </form>
 
 @section Scripts {

@@ -27,6 +27,7 @@ namespace BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests.IntegrationTests
     using Microsoft.EntityFrameworkCore;
     using Microsoft.Extensions.Configuration;
     using Microsoft.Extensions.Localization;
+    using Microsoft.Extensions.Logging;
     using Moq;
     using Xunit;
 
@@ -36,7 +37,7 @@ namespace BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests.IntegrationTests
     public sealed class AdminHomepageImageTests
     {
         private static readonly byte[] MinimalPng = Convert.FromBase64String(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==");
 
         /// <summary>
         /// Uploading an image retains the previous version and makes the new version current.
@@ -52,6 +53,7 @@ namespace BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests.IntegrationTests
 
             IActionResult result = await model.OnPostUploadAsync(CancellationToken.None);
 
+            Assert.True(fixture.StorageLogger.LoggedException == null, fixture.StorageLogger.GetExceptionDetails());
             Assert.IsType<RedirectToPageResult>(result);
             HomepageImageVersion[] versions = await fixture.Context.HomepageImageVersions
                 .AsNoTracking()
@@ -104,6 +106,32 @@ namespace BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests.IntegrationTests
             };
         }
 
+        private sealed class CapturingLogger<T> : ILogger<T>
+        {
+            public Exception LoggedException { get; private set; }
+
+            public string GetExceptionDetails()
+            {
+                return this.LoggedException == null ? string.Empty : this.LoggedException.ToString();
+            }
+
+            public IDisposable BeginScope<TState>(TState state)
+                where TState : notnull
+            {
+                return null;
+            }
+
+            public bool IsEnabled(LogLevel logLevel)
+            {
+                return true;
+            }
+
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
+            {
+                this.LoggedException = exception;
+            }
+        }
+
         private sealed class TestFixture : IAsyncDisposable
         {
             private readonly SqliteConnection connection;
@@ -123,10 +151,13 @@ namespace BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests.IntegrationTests
                     .Build();
                 var environment = new Mock<IWebHostEnvironment>();
                 environment.SetupGet(value => value.ContentRootPath).Returns(Path.GetTempPath());
-                this.Storage = new HomepageImageStorage(environment.Object, configuration);
+                this.StorageLogger = new CapturingLogger<HomepageImageStorage>();
+                this.Storage = new HomepageImageStorage(environment.Object, configuration, this.StorageLogger);
             }
 
             public ApplicationDbContext Context { get; }
+
+            public CapturingLogger<HomepageImageStorage> StorageLogger { get; }
 
             public HomepageImageStorage Storage { get; }
 

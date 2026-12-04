@@ -1,0 +1,62 @@
+@page
+@model BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages.EmailsModel
+@{
+    ViewData["Title"] = "Email templates";
+}
+
+<h1>Email templates</h1>
+<p class="text-muted">Review the email types sent by the application and send a sample to a test recipient. Samples use fictitious values.</p>
+
+@if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+{
+    <div class="alert alert-success" role="status">@Model.StatusMessage</div>
+}
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-danger" role="alert">@Model.ErrorMessage</div>
+}
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+<section class="mb-5" aria-labelledby="email-list-heading">
+    <h2 id="email-list-heading" class="h4">Application emails</h2>
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr><th scope="col">Email type</th><th scope="col">Sample subject</th><th scope="col">Send a test</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var email in Model.Emails)
+                {
+                    <tr>
+                        <th scope="row">@email.Name</th>
+                        <td>@email.Subject</td>
+                        <td>
+                            <form method="post" asp-page-handler="Send" class="d-flex gap-2">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="emailType" value="@email.Type" />
+                                <label class="visually-hidden" for="recipient-@email.Type">Recipient for @email.Name</label>
+                                <input id="recipient-@email.Type" asp-for="Recipient" type="email" class="form-control" autocomplete="email" required placeholder="name@example.pt" />
+                                <button type="submit" class="btn btn-outline-primary text-nowrap">Send test</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section aria-labelledby="template-heading">
+    <h2 id="template-heading" class="h4">Shared HTML email template</h2>
+    <p>The <code>{content}</code> placeholder is replaced with each email's content. The <code>{baseUrl}</code> placeholder resolves to the current application's request host and can be used for image and link URLs. The template is saved for this tenant and applies to all application emails.</p>
+    <form method="post" asp-page-handler="SaveTemplate">
+        @Html.AntiForgeryToken()
+        <div class="mb-3">
+            <label asp-for="HtmlTemplate" class="form-label">HTML template</label>
+            <textarea asp-for="HtmlTemplate" class="form-control font-monospace" rows="16" spellcheck="false"></textarea>
+            <span asp-validation-for="HtmlTemplate" class="text-danger"></span>
+        </div>
+        <button type="submit" class="btn btn-primary">Save template</button>
+        <a asp-page="./Emails" class="btn btn-outline-secondary">Discard changes</a>
+    </form>
+</section>

@@ -22,13 +22,13 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.TestHost
         }
 
         /// <inheritdoc/>
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        protected override void OnModelCreating(ModelBuilder builder)
         {
-            base.OnModelCreating(modelBuilder);
+            base.OnModelCreating(builder);
 
             // Referral lookups normalize the supplied code; the deployed SQL catalog is case-insensitive.
             // Keep this test compatibility choice out of the production model and migration snapshot.
-            modelBuilder.Entity<Referral>().Property(value => value.Code).UseCollation("NOCASE");
+            builder.Entity<Referral>().Property(value => value.Code).UseCollation("NOCASE");
         }
     }
 }

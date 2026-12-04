@@ -277,14 +277,36 @@
   <data name="EmailTestSendFailed" xml:space="preserve"><value>L&apos;email de test n&apos;a pas pu être envoyé. Consultez les journaux de l&apos;application pour plus de détails.</value></data>
   <data name="EmailTestUnknownError" xml:space="preserve"><value>Le service email n&apos;a renvoyé aucun détail technique sur l&apos;erreur.</value></data>
   <data name="EmailCommunicationTestHeading" xml:space="preserve"><value>Tester les communications</value></data>
-  <data name="EmailCommunicationTestDescription" xml:space="preserve"><value>Envoyez un message de test représentatif des communications de compte. Les communications de paiement ne sont pas disponibles dans cette fonctionnalité.</value></data>
+  <data name="EmailCommunicationTestDescription" xml:space="preserve"><value>Envoyez des emails de test représentatifs des communications de compte et de paiement avec des données fictives.</value></data>
+  <data name="EmailCommunicationTableName" xml:space="preserve"><value>Nom</value></data>
+  <data name="EmailCommunicationTableWhenSent" xml:space="preserve"><value>Quand il est envoyé</value></data>
+  <data name="EmailCommunicationTableAction" xml:space="preserve"><value>Action</value></data>
+  <data name="EmailCommunicationSendButton" xml:space="preserve"><value>Envoyer</value></data>
+  <data name="EmailCommunicationDescriptionEmailConfirmation" xml:space="preserve"><value>Envoyé lorsqu&apos;une personne s&apos;inscrit ou modifie son email et doit le confirmer.</value></data>
+  <data name="EmailCommunicationDescriptionPasswordReset" xml:space="preserve"><value>Envoyé après une demande de réinitialisation du mot de passe.</value></data>
+  <data name="EmailCommunicationDescriptionEmailLoginCode" xml:space="preserve"><value>Envoyé lorsqu&apos;une personne choisit de se connecter avec un code par email.</value></data>
+  <data name="EmailCommunicationDescriptionExternalLoginVerification" xml:space="preserve"><value>Envoyé pour vérifier une connexion externe ou associer un compte.</value></data>
+  <data name="EmailCommunicationDescriptionDonationConfirmationWithReceipt" xml:space="preserve"><value>Envoyé après confirmation du paiement d&apos;un don ponctuel lorsqu&apos;un reçu a été demandé.</value></data>
+  <data name="EmailCommunicationDescriptionDonationConfirmation" xml:space="preserve"><value>Envoyé après confirmation du paiement d&apos;un don ponctuel sans demande de reçu.</value></data>
+  <data name="EmailCommunicationDescriptionSubscriptionConfirmationWithReceipt" xml:space="preserve"><value>Envoyé après confirmation du paiement d&apos;un don régulier lorsqu&apos;un reçu a été demandé.</value></data>
+  <data name="EmailCommunicationDescriptionSubscriptionConfirmation" xml:space="preserve"><value>Envoyé après confirmation du paiement d&apos;un don régulier sans demande de reçu.</value></data>
+  <data name="EmailCommunicationDescriptionMultibancoPaymentDetails" xml:space="preserve"><value>Envoyé lors de la création d&apos;un don avec des coordonnées de paiement Multibanco.</value></data>
+  <data name="EmailCommunicationDescriptionMultibancoReminder" xml:space="preserve"><value>Envoyé comme rappel lorsqu&apos;un don Multibanco reste impayé.</value></data>
+  <data name="EmailCommunicationDescriptionSubscriptionPaymentFailed" xml:space="preserve"><value>Envoyé lorsqu&apos;un paiement de don régulier ne peut pas être prélevé.</value></data>
   <data name="EmailCommunicationType" xml:space="preserve"><value>Type de communication</value></data>
   <data name="EmailCommunicationTypePlaceholder" xml:space="preserve"><value>Sélectionnez une communication</value></data>
   <data name="EmailCommunicationTypeEmailConfirmation" xml:space="preserve"><value>Confirmation d&apos;email (inscription ou modification)</value></data>
   <data name="EmailCommunicationTypePasswordReset" xml:space="preserve"><value>Réinitialisation du mot de passe</value></data>
   <data name="EmailCommunicationTypeEmailLoginCode" xml:space="preserve"><value>Code de connexion par email</value></data>
   <data name="EmailCommunicationTypeExternalLoginVerification" xml:space="preserve"><value>Vérification pour associer un compte Microsoft</value></data>
-  <data name="EmailCommunicationTestPaymentExclusion" xml:space="preserve"><value>Ce test ne crée aucun utilisateur, jeton, paiement ou abonnement. L&apos;email contient des valeurs d&apos;exemple et n&apos;effectue aucune action sur un compte.</value></data>
+  <data name="EmailCommunicationTypeDonationConfirmationWithReceipt" xml:space="preserve"><value>Confirmation de paiement d&apos;un don avec reçu</value></data>
+  <data name="EmailCommunicationTypeDonationConfirmation" xml:space="preserve"><value>Confirmation de paiement d&apos;un don sans reçu</value></data>
+  <data name="EmailCommunicationTypeSubscriptionConfirmationWithReceipt" xml:space="preserve"><value>Confirmation de paiement d&apos;un don régulier avec reçu</value></data>
+  <data name="EmailCommunicationTypeSubscriptionConfirmation" xml:space="preserve"><value>Confirmation de paiement d&apos;un don régulier sans reçu</value></data>
+  <data name="EmailCommunicationTypeMultibancoPaymentDetails" xml:space="preserve"><value>Détails de paiement Multibanco</value></data>
+  <data name="EmailCommunicationTypeMultibancoReminder" xml:space="preserve"><value>Rappel de paiement Multibanco</value></data>
+  <data name="EmailCommunicationTypeSubscriptionPaymentFailed" xml:space="preserve"><value>Échec du paiement d&apos;un don régulier</value></data>
+  <data name="EmailCommunicationTestPaymentExclusion" xml:space="preserve"><value>Les paiements, références et abonnements de ces exemples sont fictifs. Le test envoie uniquement l&apos;email, ne crée ni ne modifie de don ou paiement et ne joint aucun reçu PDF.</value></data>
   <data name="EmailCommunicationTestButton" xml:space="preserve"><value>Envoyer le test de communication</value></data>
   <data name="EmailCommunicationTestSent" xml:space="preserve"><value>Test de communication envoyé à {0}.</value></data>
   <data name="EmailCommunicationTestSendFailed" xml:space="preserve"><value>Le test de communication n&apos;a pas pu être envoyé. Consultez les détails de l&apos;erreur ci-dessous.</value></data>

@@ -82,7 +82,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages.HomepageImage
                 string errorKey = exception.Message.Contains("10 MB", StringComparison.Ordinal)
                     ? "HomepageImageUploadInvalidSize"
                     : "HomepageImageUploadInvalidType";
-                this.ModelState.AddModelError(nameof(this.UploadedImage), this.localizer[errorKey].Value);
+                this.ModelState.AddModelError(nameof(this.UploadedImage), this.localizer[errorKey]?.Value ?? errorKey);
                 await this.LoadPageDataAsync();
                 return this.Page();
             }
