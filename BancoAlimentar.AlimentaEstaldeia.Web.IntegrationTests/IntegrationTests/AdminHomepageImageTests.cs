@@ -27,6 +27,7 @@ namespace BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests.IntegrationTests
     using Microsoft.EntityFrameworkCore;
     using Microsoft.Extensions.Configuration;
     using Microsoft.Extensions.Localization;
+    using Microsoft.Extensions.Logging;
     using Moq;
     using Xunit;
 
@@ -123,7 +124,7 @@ namespace BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests.IntegrationTests
                     .Build();
                 var environment = new Mock<IWebHostEnvironment>();
                 environment.SetupGet(value => value.ContentRootPath).Returns(Path.GetTempPath());
-                this.Storage = new HomepageImageStorage(environment.Object, configuration);
+                this.Storage = new HomepageImageStorage(environment.Object, configuration, Mock.Of<ILogger<HomepageImageStorage>>());
             }
 
             public ApplicationDbContext Context { get; }
