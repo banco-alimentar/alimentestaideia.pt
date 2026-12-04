@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Fixed
+- Use a decoder-valid PNG fixture in [AdminHomepageImageTests](BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests/IntegrationTests/AdminHomepageImageTests.cs).
+  - **Context:** Azure run 2923 compiled successfully but the homepage image upload integration test failed because SkiaSharp rejected its tiny PNG fixture; the error path then dereferenced a null mocked localization result.
+  - **Options considered:** Change production upload error handling or replace the invalid test image with a valid PNG.
+  - **Decision:** Use a correctly encoded one-pixel PNG so the test covers the successful upload path it intends to verify.
+  - **Rollout:** Rerun the integration test and Azure PR validation. No runtime behavior or deployment steps change.
 - Resolve the remaining StyleCop build failure in [ReviewerSession](BancoAlimentar.AlimentaEstaIdeia.Tools.CleanProdHarden/Hosting/ReviewerSession.cs).
   - **Context:** Azure PR build 2922 compiled the solution until SA1516 reported that the `ReviewerName` accessors needed a blank line between them.
   - **Options considered:** Suppress the analyzer or format the accessors according to the existing StyleCop rules.
