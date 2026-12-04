@@ -44,7 +44,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Extensions
         private readonly NifApiValidator nifApiValidator;
         private readonly IInvoiceDownloadTokenService invoiceDownloadTokenService;
         private readonly IServiceScopeFactory serviceScopeFactory;
-        private readonly IHttpContextAccessor httpContextAccessor;
+        private readonly IHttpContextAccessor? httpContextAccessor;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="Mail"/> class.
@@ -71,7 +71,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Extensions
             NifApiValidator nifApiValidator,
             IInvoiceDownloadTokenService invoiceDownloadTokenService,
             IServiceScopeFactory serviceScopeFactory,
-            IHttpContextAccessor httpContextAccessor)
+            IHttpContextAccessor? httpContextAccessor = null)
         {
             this.renderService = renderService;
             this.webHostEnvironment = webHostEnvironment;
@@ -484,7 +484,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Extensions
 
         private string? GetEmailBaseUrl(IConfiguration emailConfiguration)
         {
-            HttpRequest? request = this.httpContextAccessor.HttpContext?.Request;
+            HttpRequest? request = this.httpContextAccessor?.HttpContext?.Request;
             if (request != null
                 && request.Host.HasValue
                 && (string.Equals(request.Scheme, Uri.UriSchemeHttp, StringComparison.OrdinalIgnoreCase)

@@ -83,10 +83,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - **Rollout:** Deploy the web application and rerun Lighthouse in Edge. No schema migration is required.
 
 ### Fixed
-- Fix StyleCop.Analyzers 1.3 diagnostics in [EF model overrides](BancoAlimentar.AlimentaEstaIdeia.Model/ApplicationDbContext.cs), [tenant initialization](BancoAlimentar.AlimentaEstaIdeia.Sas.Core/Middleware/TenantInitializationService.cs), [view rendering](BancoAlimentar.AlimentaEstaIdeia.Web/Pages/ViewRenderService.cs), [email sending](BancoAlimentar.AlimentaEstaIdeia.Web/Services/EmailSender.cs), and [execution report types](BancoAlimentar.AlimentaEstaIdeia.Repository/FunctionExecutionReports/IFunctionExecutionReportClock.cs).
-  - **Context:** StyleCop.Analyzers 1.3.180 reports naming and formatting diagnostics on existing code.
-  - **Options considered:** Suppress the analyzer or make the affected declarations conform to the analyzer rules.
-  - **Decision:** Match inherited EF Core parameter names, replace the inconsistent conditional with an `if` block, and place concrete report-service types in files named for those types. No runtime behavior changes.
+- Fix StyleCop.Analyzers 1.3 diagnostics across [EF model overrides](BancoAlimentar.AlimentaEstaIdeia.Model/ApplicationDbContext.cs), [tenant initialization](BancoAlimentar.AlimentaEstaIdeia.Sas.Core/Middleware/TenantInitializationService.cs), [view and email services](BancoAlimentar.AlimentaEstaIdeia.Web/Pages/ViewRenderService.cs), [CleanProdHarden analysis and loaders](BancoAlimentar.AlimentaEstaIdeia.Tools.CleanProdHarden/Analysis/DuplicateGroupRules.cs), and [integration-test helpers](BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests/IntegrationTests/LocalEmailCaptureTests.cs).
+  - **Context:** StyleCop.Analyzers 1.3.180 introduced naming, file-header, accessor-layout, and conditional-formatting diagnostics; the required request accessor also broke direct `Mail` construction in integration tests.
+  - **Options considered:** Suppress the analyzer or conform the affected declarations and formatting to the analyzer rules.
+  - **Decision:** Match inherited parameter names, format conditional expressions consistently, split concrete report-service types into appropriately named files, and make the request accessor optional to preserve existing callers. The fixes preserve model behavior and test intent.
   - **Rollout:** Rebuild the solution after restoring packages. No migration is required.
 - Restored the Release build for [CleanProdHarden batch review](BancoAlimentar.AlimentaEstaIdeia.Tools.CleanProdHarden/Components/Shared/BatchReview.razor).
   - **Context:** Azure DevOps reported `CS0246` because the component caught an undefined `WorkflowException`.
