@@ -34,6 +34,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Tools.CleanProdHarden.Hosting
             {
                 return this.reviewerName;
             }
+
             set
             {
                 string normalized = (value ?? string.Empty).Trim();

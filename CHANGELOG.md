@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- Resolve the remaining StyleCop build failure in [ReviewerSession](BancoAlimentar.AlimentaEstaIdeia.Tools.CleanProdHarden/Hosting/ReviewerSession.cs).
+  - **Context:** Azure PR build 2922 compiled the solution until SA1516 reported that the `ReviewerName` accessors needed a blank line between them.
+  - **Options considered:** Suppress the analyzer or format the accessors according to the existing StyleCop rules.
+  - **Decision:** Add the required blank line without changing runtime behavior.
+  - **Rollout:** Push the fix to the PR branch and rerun Azure validation. No migration or manual deployment step is required.
+
 ### Changed
 - Update [central package versions](Directory.Packages.props) for Microsoft Graph, QRCoder, Selenium, SkiaSharp, and StyleCop.Analyzers.
   - **Context:** The listed dependencies had updates available, including SkiaSharp native asset packages and a newer StyleCop analyzer.
