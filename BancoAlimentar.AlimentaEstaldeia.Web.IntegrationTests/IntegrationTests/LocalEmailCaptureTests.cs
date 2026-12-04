@@ -17,6 +17,7 @@ namespace BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests.IntegrationTests
     using System.Net.Mail;
     using System.Net.Sockets;
     using System.Text;
+    using System.Text.RegularExpressions;
     using System.Threading;
     using System.Threading.Tasks;
     using BancoAlimentar.AlimentaEstaIdeia.Model;
@@ -579,12 +580,10 @@ namespace BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests.IntegrationTests
                 Task completed = await Task.WhenAny(capture, Task.Delay(TimeSpan.FromSeconds(3), timeout.Token));
                 Assert.True(completed == capture, "Local capture did not receive the message through SMTP.");
                 string message = await capture;
+                string decodedBody = DecodeSmtpMessageBody(message);
                 Assert.Contains("recipient@example.invalid", message);
                 Assert.Contains("capture-subject-marker", message);
-                Assert.True(
-                    message.Contains("capture-body-marker", StringComparison.Ordinal)
-                    || message.Contains(Convert.ToBase64String(Encoding.UTF8.GetBytes("capture-body-marker")), StringComparison.Ordinal),
-                    "SMTP DATA must contain the supplied body.");
+                Assert.Contains("capture-body-marker", decodedBody);
                 Assert.DoesNotContain(PasswordMarker, message);
             }
             finally
@@ -604,6 +603,32 @@ namespace BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests.IntegrationTests
                     // Stopping the listener also releases a pending accept on supported runtimes.
                 }
             }
+        }
+
+        private static string DecodeSmtpMessageBody(string message)
+        {
+            Match bodyMatch = Regex.Match(message, "\\r?\\n\\r?\\n(?<body>.*)", RegexOptions.Singleline);
+            Assert.True(bodyMatch.Success, "SMTP DATA must contain message headers and a body.");
+
+            string headers = message.Substring(0, bodyMatch.Index);
+            string body = bodyMatch.Groups["body"].Value;
+            if (headers.Contains("Content-Transfer-Encoding: base64", StringComparison.OrdinalIgnoreCase))
+            {
+                string base64Body = Regex.Replace(body, "\\s", string.Empty);
+                return Encoding.UTF8.GetString(Convert.FromBase64String(base64Body));
+            }
+
+            if (headers.Contains("Content-Transfer-Encoding: quoted-printable", StringComparison.OrdinalIgnoreCase))
+            {
+                body = Regex.Replace(body, "=\\r?\\n", string.Empty);
+                return Regex.Replace(
+                    body,
+                    "=(?<hex>[0-9A-F]{2})",
+                    match => ((char)Convert.ToByte(match.Groups["hex"].Value, 16)).ToString(),
+                    RegexOptions.IgnoreCase);
+            }
+
+            return body;
         }
 
         private static async Task<string> ReadSmtpMessageAsync(TcpListener listener, CancellationToken cancellationToken)
@@ -745,9 +770,9 @@ namespace BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests.IntegrationTests
 
             public string EndpointAddress { get; set; }
 
-            public void Send(ITelemetry telemetry)
+            public void Send(ITelemetry item)
             {
-                if (telemetry is RequestTelemetry request && request.Name == this.RequestName)
+                if (item is RequestTelemetry request && request.Name == this.RequestName)
                 {
                     this.RequestCount++;
                 }

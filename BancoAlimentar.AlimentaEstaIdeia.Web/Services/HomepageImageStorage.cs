@@ -13,6 +13,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services
     using Microsoft.AspNetCore.Hosting;
     using Microsoft.AspNetCore.Http;
     using Microsoft.Extensions.Configuration;
+    using Microsoft.Extensions.Logging;
     using SkiaSharp;
 
     /// <summary>
@@ -24,14 +25,17 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services
         private const long MaximumDecodedPixelCount = 40 * 1000 * 1000;
         private static readonly int[] VariantWidths = [480, 768, 1200];
         private readonly string storagePath;
+        private readonly ILogger<HomepageImageStorage> logger;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="HomepageImageStorage"/> class.
         /// </summary>
         /// <param name="environment">Web hosting environment.</param>
         /// <param name="configuration">Application configuration.</param>
-        public HomepageImageStorage(IWebHostEnvironment environment, IConfiguration configuration)
+        /// <param name="logger">Logger for image processing failures.</param>
+        public HomepageImageStorage(IWebHostEnvironment environment, IConfiguration configuration, ILogger<HomepageImageStorage> logger)
         {
+            this.logger = logger;
             string configuredPath = configuration["HomepageImages:StoragePath"];
             string homePath = Environment.GetEnvironmentVariable("HOME");
             this.storagePath = !string.IsNullOrWhiteSpace(configuredPath)
@@ -112,15 +116,16 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services
 
                 throw;
             }
-            catch
+            catch (Exception exception)
             {
+                this.logger.LogError(exception, "Failed to create WebP variants for homepage image {FileName}.", fileName);
                 File.Delete(sourcePath);
                 foreach (int width in VariantWidths)
                 {
                     File.Delete(this.GetVariantPath(fileName, width));
                 }
 
-                throw new InvalidDataException("Upload a valid PNG or JPEG image.");
+                throw new InvalidDataException("Upload a valid PNG or JPEG image.", exception);
             }
 
             return new StoredHomepageImage(fileName, imageType.Value.ContentType);

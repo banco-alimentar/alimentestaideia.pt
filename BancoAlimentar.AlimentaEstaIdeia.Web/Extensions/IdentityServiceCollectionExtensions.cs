@@ -191,6 +191,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Extensions
                 "/SiteHealthReport",
                 "/GenerateDonationReport",
                 "/EmailTest",
+                "/Emails",
             };
             foreach (string page in superAdminPages)
             {

@@ -203,15 +203,33 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Tools.CleanProdHarden.Analysis
             bool relationshipDeletionCandidate = missingDonationLink || hasExternalDonationConfirmation;
             bool hasSuccessfulReplacement = forwardPayed && IsSuccessfulReplacement(forward!, input.Replacement, memberIds);
 
-            StatusSource statusSource = input.Status != null ? StatusSource.Payment
-                : forward != null ? StatusSource.Donation
-                : confirmationCount == 1 ? StatusSource.ConfirmedDonation
-                : StatusSource.Unknown;
+            StatusSource statusSource = StatusSource.Unknown;
+            if (input.Status != null)
+            {
+                statusSource = StatusSource.Payment;
+            }
+            else if (forward != null)
+            {
+                statusSource = StatusSource.Donation;
+            }
+            else if (confirmationCount == 1)
+            {
+                statusSource = StatusSource.ConfirmedDonation;
+            }
 
-            bool? isSuccessfulStatus = input.Status != null ? IsSuccessfulStatusText(input.Status)
-                : donationPaymentStatus == PaymentStatus.Payed ? true
-                : donationPaymentStatus is PaymentStatus.NotPayed or PaymentStatus.WaitingPayment or PaymentStatus.ErrorPayment ? false
-                : null;
+            bool? isSuccessfulStatus = null;
+            if (input.Status != null)
+            {
+                isSuccessfulStatus = IsSuccessfulStatusText(input.Status);
+            }
+            else if (donationPaymentStatus == PaymentStatus.Payed)
+            {
+                isSuccessfulStatus = true;
+            }
+            else if (donationPaymentStatus is PaymentStatus.NotPayed or PaymentStatus.WaitingPayment or PaymentStatus.ErrorPayment)
+            {
+                isSuccessfulStatus = false;
+            }
 
             bool deletionCandidate = relationshipDeletionCandidate || isSuccessfulStatus == false;
             bool isOwnSuccess = isSuccessfulStatus == true && !(statusSource == StatusSource.Donation && hasExternalDonationConfirmation);
@@ -240,6 +258,20 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Tools.CleanProdHarden.Analysis
                 deletionBasis = DeletionBasis.AbandonedOrphan;
             }
 
+            Analysis.DeletionCandidateReason? deletionCandidateReason = null;
+            if (missingDonationLink)
+            {
+                deletionCandidateReason = Analysis.DeletionCandidateReason.MissingDonationId;
+            }
+            else if (hasExternalDonationConfirmation)
+            {
+                deletionCandidateReason = Analysis.DeletionCandidateReason.PaidDonationConfirmedOutsideGroup;
+            }
+            else if (isSuccessfulStatus == false)
+            {
+                deletionCandidateReason = Analysis.DeletionCandidateReason.UnsuccessfulStatus;
+            }
+
             return new MemberEvaluation
             {
                 Input = input,
@@ -259,10 +291,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Tools.CleanProdHarden.Analysis
                 DonationConfirmedPaymentId = forward?.ConfirmedPaymentId,
                 HasSuccessfulReplacement = hasSuccessfulReplacement,
                 DeletionCandidate = deletionCandidate,
-                DeletionCandidateReason = missingDonationLink ? Analysis.DeletionCandidateReason.MissingDonationId
-                    : hasExternalDonationConfirmation ? Analysis.DeletionCandidateReason.PaidDonationConfirmedOutsideGroup
-                    : isSuccessfulStatus == false ? Analysis.DeletionCandidateReason.UnsuccessfulStatus
-                    : null,
+                DeletionCandidateReason = deletionCandidateReason,
                 DeletionBlockedByFinancialEvidence = deletionCandidate && (isOwnSuccess || hasFinancialEvidence),
                 DeletionBlockedByUnknownStatus = deletionCandidate && !isSuccessfulStatus.HasValue && unknownStatusNotOrphanShape,
                 DeletionBasis = deletionBasis,

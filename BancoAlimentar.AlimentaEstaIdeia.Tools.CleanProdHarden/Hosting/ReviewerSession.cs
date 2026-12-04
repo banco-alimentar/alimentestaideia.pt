@@ -30,7 +30,11 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Tools.CleanProdHarden.Hosting
         /// </summary>
         public string ReviewerName
         {
-            get => this.reviewerName;
+            get
+            {
+                return this.reviewerName;
+            }
+
             set
             {
                 string normalized = (value ?? string.Empty).Trim();

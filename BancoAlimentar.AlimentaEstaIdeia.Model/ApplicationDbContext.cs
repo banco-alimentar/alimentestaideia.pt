@@ -163,42 +163,42 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Model
         /// <summary>
         /// This method is beging called when the model is created in runtime.
         /// </summary>
-        /// <param name="modelBuilder">A refence to the <see cref="ModelBuilder"/>.</param>
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        /// <param name="builder">A reference to the <see cref="ModelBuilder"/>.</param>
+        protected override void OnModelCreating(ModelBuilder builder)
         {
-            base.OnModelCreating(modelBuilder);
+            base.OnModelCreating(builder);
 
-            modelBuilder.Entity<Invoice>()
+            builder.Entity<Invoice>()
                 .HasIndex("DonationId")
                 .IsUnique();
 
-            modelBuilder.Entity<Invoice>()
+            builder.Entity<Invoice>()
                 .HasIndex(invoice => new { invoice.Year, invoice.SequenceScope, invoice.Sequence })
                 .IsUnique();
 
-            modelBuilder.Entity<PaymentNotifications>()
+            builder.Entity<PaymentNotifications>()
                 .HasIndex("PaymentId", "NotificationType")
                 .IsUnique()
                 .HasFilter("[PaymentId] IS NOT NULL");
 
-            modelBuilder.Entity<PaymentNotifications>()
+            builder.Entity<PaymentNotifications>()
                 .Property(notification => notification.LastError)
                 .HasMaxLength(2048);
 
-            modelBuilder.Entity<PaymentNotifications>()
+            builder.Entity<PaymentNotifications>()
                 .Property(notification => notification.RowVersion)
                 .IsRowVersion();
 
-            modelBuilder.Entity<EasyPayBaseClass>()
+            builder.Entity<EasyPayBaseClass>()
                 .Property(payment => payment.EasyPayPaymentId)
                 .HasMaxLength(128);
 
-            modelBuilder.Entity<EasyPayBaseClass>()
+            builder.Entity<EasyPayBaseClass>()
                 .HasIndex(payment => payment.EasyPayPaymentId)
                 .IsUnique()
                 .HasFilter("[EasyPayPaymentId] IS NOT NULL");
 
-            modelBuilder.Entity<EmailCommunication>(entity =>
+            builder.Entity<EmailCommunication>(entity =>
             {
                 entity.Property(item => item.FromAddress).HasMaxLength(320).IsRequired();
                 entity.Property(item => item.ToAddress).HasMaxLength(320).IsRequired();
@@ -216,7 +216,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Model
                     .OnDelete(DeleteBehavior.SetNull);
             });
 
-            modelBuilder.Entity<HomepageImageVersion>(entity =>
+            builder.Entity<HomepageImageVersion>(entity =>
             {
                 entity.Property(image => image.FileName).HasMaxLength(128).IsRequired();
                 entity.Property(image => image.ContentType).HasMaxLength(64).IsRequired();
@@ -228,7 +228,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Model
                 entity.HasIndex(image => image.UploadedAtUtc);
             });
 
-            modelBuilder.Entity<WebUser>(b =>
+            builder.Entity<WebUser>(b =>
             {
                 // Each User can have many UserClaims
                 b.HasMany(e => e.Claims)
@@ -255,7 +255,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Model
                     .IsRequired();
             });
 
-            modelBuilder.Entity<ApplicationRole>(b =>
+            builder.Entity<ApplicationRole>(b =>
             {
                 // Each Role can have many entries in the UserRole join table
                 b.HasMany(e => e.UserRoles)
@@ -270,7 +270,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Model
                     .IsRequired();
             });
 
-            modelBuilder.Entity<Referral>(r =>
+            builder.Entity<Referral>(r =>
             {
                 r.HasIndex(e => e.Code)
                     .IsUnique()
@@ -286,13 +286,13 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Model
                     .OnDelete(DeleteBehavior.Cascade);
             });
 
-            modelBuilder.Entity<ReferralLinkOpen>(o =>
+            builder.Entity<ReferralLinkOpen>(o =>
             {
                 o.HasIndex(x => x.OpenedAtUtc);
                 o.HasIndex(x => new { x.ReferralId, x.OpenedAtUtc });
             });
 
-            modelBuilder.Entity<Donation>(r =>
+            builder.Entity<Donation>(r =>
             {
                 r.Property(e => e.ConcurrencyToken)
                     .IsConcurrencyToken();
@@ -310,7 +310,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Model
                     .HasForeignKey(e => e.CampaignId);
             });
 
-            modelBuilder.Entity<BasePayment>(payment =>
+            builder.Entity<BasePayment>(payment =>
             {
                 payment.Property(value => value.TransactionKey)
                     .IsConcurrencyToken();
@@ -318,7 +318,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Model
                     .IsConcurrencyToken();
             });
 
-            modelBuilder.Entity<DonationItem>(item =>
+            builder.Entity<DonationItem>(item =>
             {
                 item.HasOne(i => i.Donation)
                     .WithMany(d => d.DonationItems)
@@ -327,7 +327,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Model
                     .OnDelete(DeleteBehavior.Cascade);
             });
 
-            modelBuilder.Entity<UserLoginEvent>(e =>
+            builder.Entity<UserLoginEvent>(e =>
             {
                 e.HasIndex(x => x.OccurredAtUtc);
                 e.HasIndex(x => new { x.CampaignId, x.LoginProvider });
@@ -341,7 +341,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Model
                     .OnDelete(DeleteBehavior.SetNull);
             });
 
-            // modelBuilder.Entity<Donation>()
+            // builder.Entity<Donation>()
             //   .HasOne(d => d.ConfirmedPayment)
             //   .WithOne()
             //   .HasForeignKey<BasePayment>(bp => bp.Donation);

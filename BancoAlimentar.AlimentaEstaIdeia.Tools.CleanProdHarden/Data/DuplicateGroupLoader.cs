@@ -127,14 +127,20 @@ ORDER BY foreignKey.name, keyColumn.constraint_column_id;";
                     payment.Completed,
                     payment.Status,
                     payment.TransactionKey,
-                    Requested = payment is CreditCardPayment ? (float?)((CreditCardPayment)payment).Requested
-                        : payment is MBWayPayment ? (float?)((MBWayPayment)payment).Requested
-                        : payment is MultiBankPayment ? (float?)((MultiBankPayment)payment).Requested
-                        : null,
-                    Paid = payment is CreditCardPayment ? (float?)((CreditCardPayment)payment).Paid
-                        : payment is MBWayPayment ? (float?)((MBWayPayment)payment).Paid
-                        : payment is MultiBankPayment ? (float?)((MultiBankPayment)payment).Paid
-                        : null,
+                    Requested = payment is CreditCardPayment
+                        ? (float?)((CreditCardPayment)payment).Requested
+                        : payment is MBWayPayment
+                            ? (float?)((MBWayPayment)payment).Requested
+                            : payment is MultiBankPayment
+                                ? (float?)((MultiBankPayment)payment).Requested
+                                : null,
+                    Paid = payment is CreditCardPayment
+                        ? (float?)((CreditCardPayment)payment).Paid
+                        : payment is MBWayPayment
+                            ? (float?)((MBWayPayment)payment).Paid
+                            : payment is MultiBankPayment
+                                ? (float?)((MultiBankPayment)payment).Paid
+                                : null,
                     DonationId = EF.Property<int?>(payment, "DonationId"),
                 })
                 .ToListAsync(cancellationToken);

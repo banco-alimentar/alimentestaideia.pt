@@ -162,13 +162,15 @@ namespace BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests.IntegrationTests
             getResponse.EnsureSuccessStatusCode();
             var document = await HtmlHelpers.GetDocumentAsync(getResponse);
             var form = (IHtmlFormElement)document.QuerySelector("form[action*='handler=SendCommunication']");
+            var submitButton = Assert.IsAssignableFrom<IHtmlElement>(
+                form.QuerySelector($"button[name='TestCommunicationType'][value='{communicationType}']"));
 
             var postResponse = await client.SendAsync(
                 form,
+                submitButton,
                 new Dictionary<string, string>
                 {
                     ["TestEmailAddress"] = "communication-test-recipient@integration.test",
-                    ["TestCommunicationType"] = communicationType,
                 });
 
             postResponse.EnsureSuccessStatusCode();
