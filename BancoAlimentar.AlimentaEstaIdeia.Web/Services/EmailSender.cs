@@ -35,11 +35,11 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services
         /// </summary>
         /// <param name="email">Email address.</param>
         /// <param name="subject">Email subject.</param>
-        /// <param name="message">Email message.</param>
+        /// <param name="htmlMessage">Email message.</param>
         /// <returns>A <see cref="Task"/> representing the result of the asynchronous operation.</returns>
-        public Task SendEmailAsync(string email, string subject, string message)
+        public Task SendEmailAsync(string email, string subject, string htmlMessage)
         {
-            this.mail.SendMail(message, subject, email, null, null, this.configuration);
+            this.mail.SendMail(htmlMessage, subject, email, null, null, this.configuration);
 
             return Task.CompletedTask;
         }

@@ -38,8 +38,12 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Sas.Core.Middleware
         /// <returns>Current initialization status.</returns>
         public TenantInitializationStatus GetStatus(int tenantId)
         {
-            return this.tenantInitializationStatus.TryGetValue(tenantId, out TenantInitializationStatus? status)
-                ? status : new TenantInitializationStatus();
+            if (this.tenantInitializationStatus.TryGetValue(tenantId, out TenantInitializationStatus? status))
+            {
+                return status;
+            }
+
+            return new TenantInitializationStatus();
         }
 
         /// <summary>

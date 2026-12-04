@@ -102,9 +102,9 @@ END;";
         public DbSet<DeletionAuditRow> DeletionAudit => this.Set<DeletionAuditRow>();
 
         /// <inheritdoc/>
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        protected override void OnModelCreating(ModelBuilder builder)
         {
-            modelBuilder.Entity<ReconciliationAuditRow>(entity =>
+            builder.Entity<ReconciliationAuditRow>(entity =>
             {
                 entity.ToTable("EasyPayPaymentIdReconciliationAudit", "dbo");
                 entity.HasKey(row => row.PaymentId);
@@ -113,7 +113,7 @@ END;";
                 entity.Property(row => row.ReconciledAtUtc).HasColumnType("datetime2(7)");
             });
 
-            modelBuilder.Entity<ReconciliationPlanRow>(entity =>
+            builder.Entity<ReconciliationPlanRow>(entity =>
             {
                 entity.ToTable("EasyPayPaymentIdReconciliationPlans", "dbo");
                 entity.HasKey(row => row.PlanEvidenceHash);
@@ -125,7 +125,7 @@ END;";
                 entity.Property(row => row.ExecutedBy).HasMaxLength(128);
             });
 
-            modelBuilder.Entity<RetirementAuditRow>(entity =>
+            builder.Entity<RetirementAuditRow>(entity =>
             {
                 entity.ToTable("EasyPayPaymentIdRetirementAudit", "dbo");
                 entity.HasKey(row => row.PaymentId);
@@ -135,7 +135,7 @@ END;";
                 entity.Property(row => row.RetiredAtUtc).HasColumnType("datetime2(7)");
             });
 
-            modelBuilder.Entity<DeletionAuditRow>(entity =>
+            builder.Entity<DeletionAuditRow>(entity =>
             {
                 entity.ToTable("EasyPayPaymentDeletionAudit", "dbo");
                 entity.HasKey(row => row.PaymentId);

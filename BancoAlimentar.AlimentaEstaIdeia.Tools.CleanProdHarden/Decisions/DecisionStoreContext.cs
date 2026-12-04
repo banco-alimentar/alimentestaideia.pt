@@ -33,16 +33,16 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Tools.CleanProdHarden.Decisions
         public DbSet<DecisionEventRecord> Events => this.Set<DecisionEventRecord>();
 
         /// <inheritdoc/>
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        protected override void OnModelCreating(ModelBuilder builder)
         {
-            modelBuilder.Entity<GroupDecisionRecord>(entity =>
+            builder.Entity<GroupDecisionRecord>(entity =>
             {
                 entity.HasIndex(record => new { record.TargetKey, record.GroupId }).IsUnique();
                 entity.Property(record => record.Action).HasConversion<string>();
                 entity.Property(record => record.Status).HasConversion<string>();
             });
 
-            modelBuilder.Entity<DecisionEventRecord>(entity =>
+            builder.Entity<DecisionEventRecord>(entity =>
             {
                 entity.HasIndex(record => new { record.TargetKey, record.GroupId, record.AtUtc });
                 entity.Property(record => record.Action).HasConversion<string>();

@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Changed
+- Update [central package versions](Directory.Packages.props) for Microsoft Graph, QRCoder, Selenium, SkiaSharp, and StyleCop.Analyzers.
+  - **Context:** The listed dependencies had updates available, including SkiaSharp native asset packages and a newer StyleCop analyzer.
+  - **Options considered:** Keep current versions or update the requested packages together while aligning pinned SkiaSharp native assets.
+  - **Decision:** Apply the requested versions: Microsoft.Graph 6.12.0, QRCoder 1.9.0, Selenium 4.54.0, SkiaSharp 4.159.0 for the requested packages, and StyleCop.Analyzers 1.3.180.
+  - **Rollout:** Restore and build the solution. No database migration is required.
 - Resolve the shared email header image URL from the current application request in [EmailHtmlTemplate](BancoAlimentar.AlimentaEstaIdeia.Web/Extensions/EmailHtmlTemplate.cs) and [Mail](BancoAlimentar.AlimentaEstaIdeia.Web/Extensions/Mail.cs).
   - **Context:** Emails sent from an Azure development slot referenced the local development image URL `https://localhost:5051/img/saco-banco-alimentar.png`.
   - **Options considered:** Hard-code the public site URL or build the URL from the active request host, with an optional configured base URL for background sends.
@@ -78,6 +83,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - **Rollout:** Deploy the web application and rerun Lighthouse in Edge. No schema migration is required.
 
 ### Fixed
+- Fix StyleCop.Analyzers 1.3 diagnostics in [EF model overrides](BancoAlimentar.AlimentaEstaIdeia.Model/ApplicationDbContext.cs), [tenant initialization](BancoAlimentar.AlimentaEstaIdeia.Sas.Core/Middleware/TenantInitializationService.cs), [view rendering](BancoAlimentar.AlimentaEstaIdeia.Web/Pages/ViewRenderService.cs), [email sending](BancoAlimentar.AlimentaEstaIdeia.Web/Services/EmailSender.cs), and [execution report types](BancoAlimentar.AlimentaEstaIdeia.Repository/FunctionExecutionReports/IFunctionExecutionReportClock.cs).
+  - **Context:** StyleCop.Analyzers 1.3.180 reports naming and formatting diagnostics on existing code.
+  - **Options considered:** Suppress the analyzer or make the affected declarations conform to the analyzer rules.
+  - **Decision:** Match inherited EF Core parameter names, replace the inconsistent conditional with an `if` block, and place concrete report-service types in files named for those types. No runtime behavior changes.
+  - **Rollout:** Rebuild the solution after restoring packages. No migration is required.
 - Restored the Release build for [CleanProdHarden batch review](BancoAlimentar.AlimentaEstaIdeia.Tools.CleanProdHarden/Components/Shared/BatchReview.razor).
   - **Context:** Azure DevOps reported `CS0246` because the component caught an undefined `WorkflowException`.
   - **Options considered:** Introduce a new exception type or remove the unused handler.
