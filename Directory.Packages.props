@@ -110,10 +110,10 @@
 	<PackageVersion Include="Grpc.Net.Client" Version="2.85.0" />
 	<PackageVersion Include="Grpc.Net.ClientFactory" Version="2.85.0" />
 	<PackageVersion Include="Grpc.Net.Common" Version="2.85.0" />
-	<PackageVersion Include="HarfBuzzSharp" Version="14.4.0.200" />
-	<PackageVersion Include="HarfBuzzSharp.NativeAssets.Linux" Version="14.4.0.200" />
-	<PackageVersion Include="HarfBuzzSharp.NativeAssets.macOS" Version="14.4.0.200" />
-	<PackageVersion Include="HarfBuzzSharp.NativeAssets.Win32" Version="14.4.0.200" />
+	<PackageVersion Include="HarfBuzzSharp" Version="15.0.0.100" />
+	<PackageVersion Include="HarfBuzzSharp.NativeAssets.Linux" Version="15.0.0.100" />
+	<PackageVersion Include="HarfBuzzSharp.NativeAssets.macOS" Version="15.0.0.100" />
+	<PackageVersion Include="HarfBuzzSharp.NativeAssets.Win32" Version="15.0.0.100" />
 	<PackageVersion Include="Humanizer.Core" Version="3.0.10" />
 	<PackageVersion Include="Microsoft.AspNetCore.DataProtection" Version="10.0.15" />
 	<PackageVersion Include="Microsoft.AspNetCore.DataProtection.Abstractions" Version="10.0.15" />
@@ -195,8 +195,8 @@
 	<PackageVersion Include="OpenTelemetry.PersistentStorage.FileSystem" Version="1.2.0" />
 	<PackageVersion Include="SixLabors.Fonts" Version="3.2.0" />
 	<PackageVersion Include="SkiaSharp" Version="4.159.0" />
-	<PackageVersion Include="SkiaSharp.HarfBuzz" Version="4.157.0" />
-	<PackageVersion Include="SkiaSharp.NativeAssets.Linux" Version="4.157.0" />
+	<PackageVersion Include="SkiaSharp.HarfBuzz" Version="4.159.0" />
+	<PackageVersion Include="SkiaSharp.NativeAssets.Linux" Version="4.159.0" />
 	<PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
 	<PackageVersion Include="SkiaSharp.NativeAssets.macOS" Version="4.159.0" />
 	<PackageVersion Include="SkiaSharp.NativeAssets.Win32" Version="4.159.0" />

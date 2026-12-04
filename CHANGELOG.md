@@ -95,6 +95,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - **Rollout:** Deploy the web application and rerun Lighthouse in Edge. No schema migration is required.
 
 ### Fixed
+- Align [SkiaSharp and HarfBuzz packages](Directory.Packages.props) with SkiaSharp 4.159.0.
+  - **Context:** Azure build 2926 loaded SkiaSharp 4.159.0 with native `libSkiaSharp` 157.0 during homepage image upload tests, causing a native library version mismatch.
+  - **Options considered:** Change image processing to avoid SkiaSharp or align the transitive HarfBuzz and Linux native asset packages with the requested SkiaSharp version.
+  - **Decision:** Update `SkiaSharp.HarfBuzz` and `SkiaSharp.NativeAssets.Linux` to 4.159.0 and align `HarfBuzzSharp` plus its Linux, macOS, and Windows native assets at 15.0.0.100, the minimum required by SkiaSharp.HarfBuzz 4.159.0.
+  - **Rollout:** Restore packages, run the Release build and all test suites, then push and verify Azure validation. No database migration is required.
 - Fix StyleCop.Analyzers 1.3 diagnostics across [EF model overrides](BancoAlimentar.AlimentaEstaIdeia.Model/ApplicationDbContext.cs), [tenant initialization](BancoAlimentar.AlimentaEstaIdeia.Sas.Core/Middleware/TenantInitializationService.cs), [view and email services](BancoAlimentar.AlimentaEstaIdeia.Web/Pages/ViewRenderService.cs), [CleanProdHarden analysis and loaders](BancoAlimentar.AlimentaEstaIdeia.Tools.CleanProdHarden/Analysis/DuplicateGroupRules.cs), and [integration-test helpers](BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests/IntegrationTests/LocalEmailCaptureTests.cs).
   - **Context:** StyleCop.Analyzers 1.3.180 introduced naming, file-header, accessor-layout, and conditional-formatting diagnostics; the required request accessor also broke direct `Mail` construction in integration tests.
   - **Options considered:** Suppress the analyzer or conform the affected declarations and formatting to the analyzer rules.
