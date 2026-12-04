@@ -54,21 +54,21 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
         }
 
         /// <inheritdoc/>
-        public async Task<string> RenderToStringAsync<T>(string pageName, string area, T model)
+        public async Task<string> RenderToStringAsync<T>(string viewName, string area, T model)
             where T : PageModel
         {
             var actionContext =
                 new ActionContext(
                     httpContext.HttpContext,
-                    new RouteData(new RouteValueDictionary() { { "area", area }, { "page", pageName } }),
-                    new Microsoft.AspNetCore.Mvc.Abstractions.ActionDescriptor() { RouteValues = new Dictionary<string, string>() { { "area", area }, { "page", pageName } } });
+                    new RouteData(new RouteValueDictionary() { { "area", area }, { "page", viewName } }),
+                    new Microsoft.AspNetCore.Mvc.Abstractions.ActionDescriptor() { RouteValues = new Dictionary<string, string>() { { "area", area }, { "page", viewName } } });
 
             using var sw = new StringWriter();
-            var result = razorViewEngine.FindPage(actionContext, pageName);
+            var result = razorViewEngine.FindPage(actionContext, viewName);
 
             if (result.Page == null)
             {
-                throw new ArgumentNullException($"The page {pageName} cannot be found.");
+                throw new ArgumentNullException($"The page {viewName} cannot be found.");
             }
 
             var view = new RazorView(

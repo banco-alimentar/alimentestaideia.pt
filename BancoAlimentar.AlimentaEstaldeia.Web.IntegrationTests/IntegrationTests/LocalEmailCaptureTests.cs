@@ -770,9 +770,9 @@ namespace BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests.IntegrationTests
 
             public string EndpointAddress { get; set; }
 
-            public void Send(ITelemetry telemetry)
+            public void Send(ITelemetry item)
             {
-                if (telemetry is RequestTelemetry request && request.Name == this.RequestName)
+                if (item is RequestTelemetry request && request.Name == this.RequestName)
                 {
                     this.RequestCount++;
                 }

@@ -6,7 +6,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+- Preserve homepage image processing failures in [HomepageImageStorage](BancoAlimentar.AlimentaEstaIdeia.Web/Services/HomepageImageStorage.cs) and make upload validation tolerate an unset localized test result in [IndexModel](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/HomepageImage/Index.cshtml.cs).
+  - **Context:** Azure run 2924 failed the homepage image upload test after it entered the invalid-image handler. The original processing exception was discarded, and the mocked localizer returned null. Replacing the fixture with a decoder-valid PNG did not change the Azure failure.
+  - **Options considered:** Continue changing the image fixture, suppress the failure, or preserve the underlying processing exception and prevent null localization output from masking it.
+  - **Decision:** Log and retain the image-processing exception, capture it in the integration test, and use the resource key if a localizer returns null. This provides the evidence needed to identify the Azure-specific cause without changing successful uploads.
+  - **Rollout:** Run the Release build and all test suites locally, then push and inspect Azure validation logs. No database migration is required.
+- Resolve the remaining StyleCop build failure in [ReviewerSession](BancoAlimentar.AlimentaEstaIdeia.Tools.CleanProdHarden/Hosting/ReviewerSession.cs).
+  - **Context:** Azure PR build 2922 compiled the solution until SA1516 reported that the `ReviewerName` accessors needed a blank line between them.
+  - **Options considered:** Suppress the analyzer or format the accessors according to the existing StyleCop rules.
+  - **Decision:** Add the required blank line without changing runtime behavior.
+  - **Rollout:** Push the fix to the PR branch and rerun Azure validation. No migration or manual deployment step is required.
+
 ### Changed
+- Update [central package versions](Directory.Packages.props) for Microsoft Graph, QRCoder, Selenium, SkiaSharp, and StyleCop.Analyzers.
+  - **Context:** The listed dependencies had updates available, including SkiaSharp native asset packages and a newer StyleCop analyzer.
+  - **Options considered:** Keep current versions or update the requested packages together while aligning pinned SkiaSharp native assets.
+  - **Decision:** Apply the requested versions: Microsoft.Graph 6.12.0, QRCoder 1.9.0, Selenium 4.54.0, SkiaSharp 4.159.0 for the requested packages, and StyleCop.Analyzers 1.3.180.
+  - **Rollout:** Restore and build the solution. No database migration is required.
+- Resolve the shared email header image URL from the current application request in [EmailHtmlTemplate](BancoAlimentar.AlimentaEstaIdeia.Web/Extensions/EmailHtmlTemplate.cs) and [Mail](BancoAlimentar.AlimentaEstaIdeia.Web/Extensions/Mail.cs).
+  - **Context:** Emails sent from an Azure development slot referenced the local development image URL `https://localhost:5051/img/saco-banco-alimentar.png`.
+  - **Options considered:** Hard-code the public site URL or build the URL from the active request host, with an optional configured base URL for background sends.
+  - **Decision:** Use the current HTTP request scheme, host, and path base; use `Email:BaseUrl` when there is no request. Convert the previous localhost URL in saved templates and document the `{baseUrl}` template placeholder.
+  - **Rollout:** Deploy the web application. No schema migration is required; saved templates are normalized when rendered.
 - Show the communication test options on [/Admin/EmailTest](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/EmailTest.cshtml) as a table with an email name, send conditions, and a per-row send button.
   - **Context:** Administrators had to select a communication type from a dropdown before sending a sample.
   - **Options considered:** Keep the dropdown or show all testable email communications and their triggers at once.
@@ -73,6 +95,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - **Rollout:** Deploy the web application and rerun Lighthouse in Edge. No schema migration is required.
 
 ### Fixed
+- Align [SkiaSharp and HarfBuzz packages](Directory.Packages.props) with SkiaSharp 4.159.0.
+  - **Context:** Azure build 2926 loaded SkiaSharp 4.159.0 with native `libSkiaSharp` 157.0 during homepage image upload tests, causing a native library version mismatch.
+  - **Options considered:** Change image processing to avoid SkiaSharp or align the transitive HarfBuzz and Linux native asset packages with the requested SkiaSharp version.
+  - **Decision:** Update `SkiaSharp.HarfBuzz` and `SkiaSharp.NativeAssets.Linux` to 4.159.0 and align `HarfBuzzSharp` plus its Linux, macOS, and Windows native assets at 15.0.0.100, the minimum required by SkiaSharp.HarfBuzz 4.159.0.
+  - **Rollout:** Restore packages, run the Release build and all test suites, then push and verify Azure validation. No database migration is required.
+- Fix StyleCop.Analyzers 1.3 diagnostics across [EF model overrides](BancoAlimentar.AlimentaEstaIdeia.Model/ApplicationDbContext.cs), [tenant initialization](BancoAlimentar.AlimentaEstaIdeia.Sas.Core/Middleware/TenantInitializationService.cs), [view and email services](BancoAlimentar.AlimentaEstaIdeia.Web/Pages/ViewRenderService.cs), [CleanProdHarden analysis and loaders](BancoAlimentar.AlimentaEstaIdeia.Tools.CleanProdHarden/Analysis/DuplicateGroupRules.cs), and [integration-test helpers](BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests/IntegrationTests/LocalEmailCaptureTests.cs).
+  - **Context:** StyleCop.Analyzers 1.3.180 introduced naming, file-header, accessor-layout, and conditional-formatting diagnostics; the required request accessor also broke direct `Mail` construction in integration tests.
+  - **Options considered:** Suppress the analyzer or conform the affected declarations and formatting to the analyzer rules.
+  - **Decision:** Match inherited parameter names, format conditional expressions consistently, split concrete report-service types into appropriately named files, and make the request accessor optional to preserve existing callers. The fixes preserve model behavior and test intent.
+  - **Rollout:** Rebuild the solution after restoring packages. No migration is required.
 - Restored the Release build for [CleanProdHarden batch review](BancoAlimentar.AlimentaEstaIdeia.Tools.CleanProdHarden/Components/Shared/BatchReview.razor).
   - **Context:** Azure DevOps reported `CS0246` because the component caught an undefined `WorkflowException`.
   - **Options considered:** Introduce a new exception type or remove the unused handler.

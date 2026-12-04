@@ -265,16 +265,18 @@ SELECT (SELECT source.* FROM {tableName} source
                     donation.Id,
                     ConfirmedPaymentId = EF.Property<int?>(donation, "ConfirmedPaymentId"),
                     FoodBankName = donation.FoodBank != null ? donation.FoodBank.Name : null,
-                    Donor = donation.User == null ? null : new
-                    {
-                        donation.User.Id,
-                        donation.User.FullName,
-                        donation.User.Email,
-                        donation.User.Nif,
-                        donation.User.PhoneNumber,
-                        donation.User.CompanyName,
-                        donation.User.IsAnonymous,
-                    },
+                    Donor = donation.User == null
+                        ? null
+                        : new
+                        {
+                            donation.User.Id,
+                            donation.User.FullName,
+                            donation.User.Email,
+                            donation.User.Nif,
+                            donation.User.PhoneNumber,
+                            donation.User.CompanyName,
+                            donation.User.IsAnonymous,
+                        },
                 })
                 .ToListAsync(cancellationToken);
 
@@ -349,10 +351,13 @@ SELECT (SELECT source.* FROM {tableName} source
                     payment.Status,
                     payment.Created,
                     payment.Completed,
-                    Paid = payment is CreditCardPayment ? (float?)((CreditCardPayment)payment).Paid
-                        : payment is MBWayPayment ? (float?)((MBWayPayment)payment).Paid
-                        : payment is MultiBankPayment ? (float?)((MultiBankPayment)payment).Paid
-                        : null,
+                    Paid = payment is CreditCardPayment
+                        ? (float?)((CreditCardPayment)payment).Paid
+                        : payment is MBWayPayment
+                            ? (float?)((MBWayPayment)payment).Paid
+                            : payment is MultiBankPayment
+                                ? (float?)((MultiBankPayment)payment).Paid
+                                : null,
                     EasyPayPaymentId = payment is EasyPayBaseClass ? ((EasyPayBaseClass)payment).EasyPayPaymentId : null,
                     payment.TransactionKey,
                     DonationId = EF.Property<int?>(payment, "DonationId"),

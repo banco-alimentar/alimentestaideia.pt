@@ -48,7 +48,7 @@
 
 <section aria-labelledby="template-heading">
     <h2 id="template-heading" class="h4">Shared HTML email template</h2>
-    <p>The <code>{content}</code> placeholder is replaced with each email's content. The template is saved for this tenant and applies to all application emails.</p>
+    <p>The <code>{content}</code> placeholder is replaced with each email's content. The <code>{baseUrl}</code> placeholder resolves to the current application's request host and can be used for image and link URLs. The template is saved for this tenant and applies to all application emails.</p>
     <form method="post" asp-page-handler="SaveTemplate">
         @Html.AntiForgeryToken()
         <div class="mb-3">

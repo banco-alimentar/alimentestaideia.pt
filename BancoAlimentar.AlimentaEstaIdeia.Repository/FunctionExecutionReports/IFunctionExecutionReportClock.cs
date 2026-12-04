@@ -14,11 +14,4 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository.FunctionExecutionReports
         /// <summary>Gets the current UTC time.</summary>
         DateTime UtcNow { get; }
     }
-
-    /// <summary>Production UTC clock.</summary>
-    public sealed class SystemUtcClock : IFunctionExecutionReportClock
-    {
-        /// <inheritdoc />
-        public DateTime UtcNow => DateTime.UtcNow;
-    }
 }
