@@ -26,7 +26,9 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
     using Microsoft.AspNetCore.Mvc;
     using Microsoft.AspNetCore.Mvc.RazorPages;
     using Microsoft.Extensions.Configuration;
+    using Microsoft.Extensions.Hosting;
     using Microsoft.Extensions.Localization;
+    using Microsoft.Extensions.Logging;
     using Microsoft.FeatureManagement.Mvc;
     using Newtonsoft.Json;
     using static Easypay.Rest.Client.Model.SubscriptionPostRequest;
@@ -42,7 +44,9 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
         private readonly IUnitOfWork context;
         private readonly UserManager<WebUser> userManager;
         private readonly EasyPayBuilder easyPayBuilder;
+        private readonly IHostEnvironment hostEnvironment;
         private readonly TelemetryClient telemetryClient;
+        private readonly ILogger<SubscriptionPaymentModel> logger;
         private readonly IStringLocalizer localizer;
 
         /// <summary>
@@ -52,21 +56,27 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
         /// <param name="context">A reference to the <see cref="IUnitOfWork"/>.</param>
         /// <param name="userManager">User manager.</param>
         /// <param name="easyPayBuilder">A referece to the EasyPay builder.</param>
+        /// <param name="hostEnvironment">Host environment.</param>
         /// <param name="telemetryClient">Telemetry Client.</param>
+        /// <param name="logger">Logger.</param>
         /// <param name="stringLocalizerFactory">Localizer factory.</param>
         public SubscriptionPaymentModel(
             IConfiguration configuration,
             IUnitOfWork context,
             UserManager<WebUser> userManager,
             EasyPayBuilder easyPayBuilder,
+            IHostEnvironment hostEnvironment,
             TelemetryClient telemetryClient,
+            ILogger<SubscriptionPaymentModel> logger,
             IStringLocalizerFactory stringLocalizerFactory)
         {
             this.configuration = configuration;
             this.context = context;
             this.userManager = userManager;
             this.easyPayBuilder = easyPayBuilder;
+            this.hostEnvironment = hostEnvironment;
             this.telemetryClient = telemetryClient;
+            this.logger = logger;
             this.localizer = stringLocalizerFactory.Create("Pages.SubscriptionPayment", typeof(SubscriptionPaymentModel).Assembly.GetName().Name);
         }
 
@@ -182,6 +192,10 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
                     if (string.IsNullOrWhiteSpace(url))
                     {
                         PaymentStatusError = true;
+                        this.logger.LogError(
+                            "EasyPay created subscription {SubscriptionId} without a checkout URL for donation {DonationId}.",
+                            easyPaySubcription.InlineResponse.Id,
+                            DonationId);
                         this.telemetryClient.TrackException(new Exception("SubscriptionCheckoutUrlMissing"), new Dictionary<string, string>()
                         {
                             { "DonationId", DonationId.ToString() },
@@ -213,6 +227,9 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
                 else
                 {
                     PaymentStatusError = true;
+                    this.logger.LogError(
+                        "EasyPay subscription request returned no response for donation {DonationId}.",
+                        DonationId);
                     this.telemetryClient.TrackException(new Exception("SubscriptionPaymentStatusError"), new Dictionary<string, string>()
                     {
                         { "DonationId", DonationId.ToString() },
@@ -294,7 +311,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
                 Method = MethodEnum.Cc,
                 Failover = false,
                 MaxCaptures = 0,
-                Retries = 3,
+                Retries = this.hostEnvironment.IsDevelopment() && Frequency == FrequencyEnum._1D ? 0 : 3,
                 SddMandate = null,
             };
 
@@ -307,6 +324,11 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
             }
             catch (ApiException ex)
             {
+                this.logger.LogError(
+                    ex,
+                    "EasyPay subscription request failed for donation {DonationId} with HTTP status {EasyPayStatusCode}.",
+                    Donation.Id,
+                    ex.ErrorCode);
                 this.telemetryClient.TrackException(ex, new Dictionary<string, string>()
                 {
                     { "TransactionKey", transactionKey },

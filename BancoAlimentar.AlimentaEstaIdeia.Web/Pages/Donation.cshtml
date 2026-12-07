@@ -627,22 +627,23 @@
                         </div>
                     </div>
 
-                    <div class="text7"><button type="submit" id="donationSubmit" class="text3"><img src="@Url.Content("~/img/doar-coracao.png")" alt="" /><span>@Localizer["EnviarDoacao"]</span></button></div>
-
-                    <div class="clearSimple line8"></div>
                     <feature name=@nameof(DevelopingFeatureFlags.SubscriptionDonation)>
                         @if (Model.CurrentUser == null)
                         {
-                            <div id="alertSubscriptionNotLoggedDiv" class="alert alert-danger alert-dismissible" role="alert" aria-live="assertive" style="display:none">
+                            <div id="alertSubscriptionNotLoggedDiv" class="alert alert-danger alert-dismissible" role="alert" aria-live="assertive" style="@(Model.IsSubscriptionEnabled ? string.Empty : "display:none")">
                                 <a href="#" class="close" data-dismiss="alert" aria-label="close">&times;</a>
                                 @Localizer["SubscriptionAuthentication"]
                             </div>
                         }
-                        <div id="alertSubscriptionDiv" class="alert alert-warning alert-dismissible" role="alert" aria-live="assertive" style="display:none">
+                        <div id="alertSubscriptionDiv" class="alert alert-warning alert-dismissible" role="alert" aria-live="assertive" style="@(Model.IsSubscriptionEnabled ? string.Empty : "display:none")">
                             <a href="#" class="close" data-dismiss="alert" aria-label="close">&times;</a>
                             @Localizer["DonationSubscriptionMessage"]
                         </div>
                     </feature>
+
+                    <div class="text7"><button type="submit" id="donationSubmit" class="text3"><img src="@Url.Content("~/img/doar-coracao.png")" alt="" /><span>@Localizer["EnviarDoacao"]</span></button></div>
+
+                    <div class="clearSimple line8"></div>
                 </div>
             </div>
         </form>

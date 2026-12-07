@@ -21,7 +21,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css?family=Open+Sans:400,600,700,800&amp;display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css?family=Open+Sans:400,600,700,800&amp;display=swap" rel="stylesheet"></noscript>
-    @if (ViewContext.RouteData.Values["page"]?.ToString() == "/Payment")
+    @if (ViewContext.RouteData.Values["page"]?.ToString() is "/Payment" or "/SubscriptionPayment")
     {
         <link rel='stylesheet' href='@Url.Content("~/css/pagamento.css")' type='text/css' media='all' asp-append-version="true" />
     }
