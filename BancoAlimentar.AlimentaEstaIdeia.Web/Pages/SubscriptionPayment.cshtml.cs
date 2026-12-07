@@ -26,7 +26,6 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
     using Microsoft.AspNetCore.Mvc;
     using Microsoft.AspNetCore.Mvc.RazorPages;
     using Microsoft.Extensions.Configuration;
-    using Microsoft.Extensions.Hosting;
     using Microsoft.Extensions.Localization;
     using Microsoft.Extensions.Logging;
     using Microsoft.FeatureManagement.Mvc;
@@ -44,7 +43,6 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
         private readonly IUnitOfWork context;
         private readonly UserManager<WebUser> userManager;
         private readonly EasyPayBuilder easyPayBuilder;
-        private readonly IHostEnvironment hostEnvironment;
         private readonly TelemetryClient telemetryClient;
         private readonly ILogger<SubscriptionPaymentModel> logger;
         private readonly IStringLocalizer localizer;
@@ -56,7 +54,6 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
         /// <param name="context">A reference to the <see cref="IUnitOfWork"/>.</param>
         /// <param name="userManager">User manager.</param>
         /// <param name="easyPayBuilder">A referece to the EasyPay builder.</param>
-        /// <param name="hostEnvironment">Host environment.</param>
         /// <param name="telemetryClient">Telemetry Client.</param>
         /// <param name="logger">Logger.</param>
         /// <param name="stringLocalizerFactory">Localizer factory.</param>
@@ -65,7 +62,6 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
             IUnitOfWork context,
             UserManager<WebUser> userManager,
             EasyPayBuilder easyPayBuilder,
-            IHostEnvironment hostEnvironment,
             TelemetryClient telemetryClient,
             ILogger<SubscriptionPaymentModel> logger,
             IStringLocalizerFactory stringLocalizerFactory)
@@ -74,7 +70,6 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
             this.context = context;
             this.userManager = userManager;
             this.easyPayBuilder = easyPayBuilder;
-            this.hostEnvironment = hostEnvironment;
             this.telemetryClient = telemetryClient;
             this.logger = logger;
             this.localizer = stringLocalizerFactory.Create("Pages.SubscriptionPayment", typeof(SubscriptionPaymentModel).Assembly.GetName().Name);
@@ -311,7 +306,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
                 Method = MethodEnum.Cc,
                 Failover = false,
                 MaxCaptures = 0,
-                Retries = this.hostEnvironment.IsDevelopment() && Frequency == FrequencyEnum._1D ? 0 : 3,
+                Retries = 0,
                 SddMandate = null,
             };
 
