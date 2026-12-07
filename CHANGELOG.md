@@ -7,6 +7,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Fixed
+- Restore zero retries for [subscription creation](BancoAlimentar.AlimentaEstaIdeia.Web/Pages/SubscriptionPayment.cshtml.cs).
+  - **Context:** Easypay rejects `Retries = 3` for `1D` subscriptions with `frequency (1D) can have no retries`.
+  - **Options considered:** Keep three retries for non-daily frequencies or restore zero retries for all subscription frequencies.
+  - **Decision:** Send `Retries = 0` for every new subscription, restoring the previous provider behavior and avoiding the daily-frequency rejection.
+  - **Rollout:** No manual steps are required. Easypay will not automatically retry a failed capture within a subscription cycle.
 - Preserve homepage image processing failures in [HomepageImageStorage](BancoAlimentar.AlimentaEstaIdeia.Web/Services/HomepageImageStorage.cs) and make upload validation tolerate an unset localized test result in [IndexModel](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/HomepageImage/Index.cshtml.cs).
   - **Context:** Azure run 2924 failed the homepage image upload test after it entered the invalid-image handler. The original processing exception was discarded, and the mocked localizer returned null. Replacing the fixture with a decoder-valid PNG did not change the Azure failure.
   - **Options considered:** Continue changing the image fixture, suppress the failure, or preserve the underlying processing exception and prevent null localization output from masking it.

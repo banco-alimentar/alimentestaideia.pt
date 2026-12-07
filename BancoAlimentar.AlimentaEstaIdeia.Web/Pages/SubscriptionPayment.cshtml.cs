@@ -27,6 +27,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
     using Microsoft.AspNetCore.Mvc.RazorPages;
     using Microsoft.Extensions.Configuration;
     using Microsoft.Extensions.Localization;
+    using Microsoft.Extensions.Logging;
     using Microsoft.FeatureManagement.Mvc;
     using Newtonsoft.Json;
     using static Easypay.Rest.Client.Model.SubscriptionPostRequest;
@@ -43,6 +44,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
         private readonly UserManager<WebUser> userManager;
         private readonly EasyPayBuilder easyPayBuilder;
         private readonly TelemetryClient telemetryClient;
+        private readonly ILogger<SubscriptionPaymentModel> logger;
         private readonly IStringLocalizer localizer;
 
         /// <summary>
@@ -53,6 +55,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
         /// <param name="userManager">User manager.</param>
         /// <param name="easyPayBuilder">A referece to the EasyPay builder.</param>
         /// <param name="telemetryClient">Telemetry Client.</param>
+        /// <param name="logger">Logger.</param>
         /// <param name="stringLocalizerFactory">Localizer factory.</param>
         public SubscriptionPaymentModel(
             IConfiguration configuration,
@@ -60,6 +63,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
             UserManager<WebUser> userManager,
             EasyPayBuilder easyPayBuilder,
             TelemetryClient telemetryClient,
+            ILogger<SubscriptionPaymentModel> logger,
             IStringLocalizerFactory stringLocalizerFactory)
         {
             this.configuration = configuration;
@@ -67,6 +71,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
             this.userManager = userManager;
             this.easyPayBuilder = easyPayBuilder;
             this.telemetryClient = telemetryClient;
+            this.logger = logger;
             this.localizer = stringLocalizerFactory.Create("Pages.SubscriptionPayment", typeof(SubscriptionPaymentModel).Assembly.GetName().Name);
         }
 
@@ -182,6 +187,10 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
                     if (string.IsNullOrWhiteSpace(url))
                     {
                         PaymentStatusError = true;
+                        this.logger.LogError(
+                            "EasyPay created subscription {SubscriptionId} without a checkout URL for donation {DonationId}.",
+                            easyPaySubcription.InlineResponse.Id,
+                            DonationId);
                         this.telemetryClient.TrackException(new Exception("SubscriptionCheckoutUrlMissing"), new Dictionary<string, string>()
                         {
                             { "DonationId", DonationId.ToString() },
@@ -213,6 +222,9 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
                 else
                 {
                     PaymentStatusError = true;
+                    this.logger.LogError(
+                        "EasyPay subscription request returned no response for donation {DonationId}.",
+                        DonationId);
                     this.telemetryClient.TrackException(new Exception("SubscriptionPaymentStatusError"), new Dictionary<string, string>()
                     {
                         { "DonationId", DonationId.ToString() },
@@ -294,7 +306,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
                 Method = MethodEnum.Cc,
                 Failover = false,
                 MaxCaptures = 0,
-                Retries = 3,
+                Retries = 0,
                 SddMandate = null,
             };
 
@@ -307,6 +319,11 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
             }
             catch (ApiException ex)
             {
+                this.logger.LogError(
+                    ex,
+                    "EasyPay subscription request failed for donation {DonationId} with HTTP status {EasyPayStatusCode}.",
+                    Donation.Id,
+                    ex.ErrorCode);
                 this.telemetryClient.TrackException(ex, new Dictionary<string, string>()
                 {
                     { "TransactionKey", transactionKey },

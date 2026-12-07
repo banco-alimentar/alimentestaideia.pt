@@ -26,56 +26,21 @@
         </div>
 
 
-        <div class="row">
-            <div class="pmethod col"></div>
-            <div class="pmethod col">
-                <div id="pagamentounicre" class="pmethod-container">
-                    <span class="pmethod-text">@Localizer["CartaoDeCredito"]</span>
-                    <img class="pmethod-img" src="@Url.Content("~/img/pagamentovisa.png")" />
-                </div>
-            </div>
-            <div class="pmethod col"></div>
-        </div>
-
         <div class="stage4white normalForm formPagamento">
-
-            <div class="table2 pay0">
-                <span class="text5 smallerText5">@Localizer["FacaASuaDoacaoDeFormaSegura"]</span>
-                <div class="clearSimple height40"></div>
-            </div>
-            <div class="table2 pay2">
+            <div class="table2">
                 <span class="text5">@Localizer["AgoraTambemJaPodePagarUsandoOSeuCartaoDeCredito"]</span>
                 <div class="clearSimple height40 size10"></div>
-                <form asp-page="./SubscriptionPayment" asp-page-handler="CreditCard" method="post">
+                <form class="payment-form subscription-payment-form" asp-page="./SubscriptionPayment" asp-page-handler="CreditCard" method="post">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="donationId" value="@Model.Donation.Id" />
                     <input type="hidden" name="FrequencyStringValue" value="@Model.FrequencyStringValue" />
-                    <span class="payment-action" onclick="$(this).parent().submit();">
-                        <img src="@Url.Content("~/img/doar-coracao.png")" alt="Doar" />
+                    <button type="submit" class="payment-action">
+                        <img src="@Url.Content("~/img/doar-coracao.png")" alt="" />
                         <span>@Localizer["PagarRedUnicre"]</span>
-                    </span>
+                    </button>
                 </form>
                 <div class="clearSimple height20 borderMe size11"></div>
-                <img class="thirdImage" src="@Url.Content("~/img/payment-logos.png")" />
-                <div class="clearSimple borderMe"></div>
-                <div class="clearSimple height0"></div>
-                <span class="text5 smallerText5">@Localizer["AssimQueForRecebidoOSeuPagamentoSeraEnviadoParaOSeuEmailOReciboDaDoacao"]</span>
-                <div class="clearSimple height20"></div>
-            </div>
-            <div class="table2 pay1">
-                <span class="text5">@Localizer["AgoraTambemJaPodePagarUsandoOSeuCartaoDeCredito"]</span>
-                <div class="clearSimple height40 size10">Direct Deposit</div>
-                <form asp-page="./SubscriptionPayment" asp-page-handler="DirectDeposit" method="post">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" name="donationId" value="@Model.Donation.Id" />
-                    <input type="hidden" name="FrequencyStringValue" value="@Model.FrequencyStringValue" />
-                    <span class="payment-action" onclick="$(this).parent().submit();">
-                        <img src="@Url.Content("~/img/doar-coracao.png")" alt="Doar" />
-                        <span>@Localizer["PagarRedUnicre"]</span>
-                    </span>
-                </form>
-                <div class="clearSimple height20 borderMe size11"></div>
-                <img class="thirdImage" src="@Url.Content("~/img/payment-logos.png")" />
+                <img class="thirdImage subscription-payment-logos" src="@Url.Content("~/img/payment-logos.png")" alt="EasyPay and Visa" />
                 <div class="clearSimple borderMe"></div>
                 <div class="clearSimple height0"></div>
                 <span class="text5 smallerText5">@Localizer["AssimQueForRecebidoOSeuPagamentoSeraEnviadoParaOSeuEmailOReciboDaDoacao"]</span>

@@ -408,20 +408,21 @@
                     <div class="clearSimple line7"></div>
 
                     @Html.ValidationSummary()
-                    <div class="text7"><input type="submit" id="submit" /><span class="text3" onclick="$('#submit').click();"><img src="@Url.Content("~/img/doar-coracao.png")" alt="@Localizer["Doar"]" /><span>@Localizer["EnviarDoacao"]</span></span></div>
-
-                    <div class="clearSimple line8"></div>
                     @if (Model.CurrentUser == null)
                     {
-                        <div id="alertSubscriptionNotLoggedDiv" class="alert alert-danger alert-dismissible" style="display:none">
+                        <div id="alertSubscriptionNotLoggedDiv" class="alert alert-danger alert-dismissible" style="@(Model.IsSubscriptionEnabled ? string.Empty : "display:none")">
                             <a href="#" class="close" data-dismiss="alert" aria-label="close">&times;</a>
                             @Localizer["SubscriptionAuthentication"]
                         </div>
                     }
-                    <div id="alertSubscriptionDiv" class="alert alert-warning alert-dismissible" style="display:none">
+                    <div id="alertSubscriptionDiv" class="alert alert-warning alert-dismissible" style="@(Model.IsSubscriptionEnabled ? string.Empty : "display:none")">
                         <a href="#" class="close" data-dismiss="alert" aria-label="close">&times;</a>
                         @Localizer["DonationSubscriptionMessage"]
                     </div>
+
+                    <div class="text7"><input type="submit" id="submit" /><span class="text3" onclick="$('#submit').click();"><img src="@Url.Content("~/img/doar-coracao.png")" alt="@Localizer["Doar"]" /><span>@Localizer["EnviarDoacao"]</span></span></div>
+
+                    <div class="clearSimple line8"></div>
                 </div>
             </div>
         </form>

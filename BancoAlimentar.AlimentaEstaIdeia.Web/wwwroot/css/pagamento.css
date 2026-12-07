@@ -160,6 +160,13 @@
   float: none;
 }
 
+.subscription-payment-logos {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  margin: 20px auto;
+}
+
 .payNow {
   display: inline-block;
   background: rgba(0, 104, 195, 0.98);
@@ -293,6 +300,10 @@
 
 .payment-form div{
     text-align: left;
+}
+
+.subscription-payment-form {
+    text-align: center;
 }
 
 .payment-action {
