@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <data name="LogoutTitle" xml:space="preserve"><value>Terminar sessão</value></data>
+  <data name="LogoutSuccess" xml:space="preserve"><value>A sessão foi terminada com sucesso.</value></data>
+  <data name="LogoutAgain" xml:space="preserve"><value>Clique aqui para terminar sessão</value></data>
+</root>

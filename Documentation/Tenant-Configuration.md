@@ -138,6 +138,12 @@ does not cancel tenant seeding or database migrations when a client disconnects.
 
 ## Static Assets
 
+The local web launch profiles enable `TenantRuntime:UseLocalTenantForStaticAssetSync`.
+In Development, background refresh uses the same tenant domain and configuration
+as requests to `localhost`, from `Tenant-Override`. Set `Tenant-Override:DomainIdentifier`
+to select a different tenant for local development. Deployed hosts refresh all
+tenants registered for their environment by default.
+
 Tenant asset synchronization records ETags in a local version manifest. The
 existing `onlyIfSizeChanged` argument now requires both size and recorded version
 to match before skipping a blob. Versionless blobs are refreshed conservatively.
