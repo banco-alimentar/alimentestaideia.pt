@@ -25,6 +25,9 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Sas.ConfigurationProvider
         /// <summary>Gets or sets the interval between successful asset refreshes.</summary>
         public TimeSpan StaticAssetRefreshInterval { get; set; } = TimeSpan.FromDays(1);
 
+        /// <summary>Gets or sets a value indicating whether Development asset refresh should use the localhost tenant override.</summary>
+        public bool UseLocalTenantForStaticAssetSync { get; set; }
+
         /// <summary>Gets or sets the shared invalidation polling interval.</summary>
         public TimeSpan InvalidationPollInterval { get; set; } = TimeSpan.FromDays(1);
 

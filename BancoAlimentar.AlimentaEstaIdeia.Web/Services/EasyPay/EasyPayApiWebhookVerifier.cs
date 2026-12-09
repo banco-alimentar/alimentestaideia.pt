@@ -16,6 +16,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services.EasyPay
     using BancoAlimentar.AlimentaEstaIdeia.Common.EasyPay;
     using BancoAlimentar.AlimentaEstaIdeia.Model;
     using BancoAlimentar.AlimentaEstaIdeia.Sas.Core;
+    using BancoAlimentar.AlimentaEstaIdeia.Sas.Model.Strategy;
     using BancoAlimentar.AlimentaEstaIdeia.Web.Api.Model;
     using Easypay.Rest.Client.Api;
     using Easypay.Rest.Client.Client;
@@ -80,17 +81,27 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services.EasyPay
             }
 
             InlineObject9 verifiedPayment;
+            Dictionary<string, string> lookupProperties = null;
             try
             {
                 var tenant = this.httpContextAccessor.HttpContext.GetTenant();
                 var config = this.credentialsFactory.CreateConfiguration(tenant, paymentContext.FoodBankId);
+                lookupProperties = this.CreateLookupProperties(
+                    tenant,
+                    paymentContext.FoodBankId,
+                    config,
+                    "single");
                 ISinglePaymentApi api = this.apiFactory.CreateSinglePaymentApi(config);
                 verifiedPayment = await api.SingleIdGetAsync(notification.Id, cancellationToken: cancellationToken)
                     .ConfigureAwait(false);
             }
             catch (ApiException ex)
             {
-                this.TrackVerificationFailure("EasypayApiLookupFailed", notification.Transaction.Key, ex.Message);
+                this.TrackVerificationFailure(
+                    "EasypayApiLookupFailed",
+                    notification.Transaction.Key,
+                    ex.Message,
+                    lookupProperties);
                 return EasyPayWebhookVerificationResult.Invalid("easypay_api_lookup_failed");
             }
 
@@ -178,17 +189,19 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services.EasyPay
             }
 
             InlineObject9 verifiedPayment;
+            Dictionary<string, string> lookupProperties = null;
             try
             {
                 var tenant = this.httpContextAccessor.HttpContext.GetTenant();
                 var config = this.credentialsFactory.CreateConfiguration(tenant, paymentContext.FoodBankId);
+                lookupProperties = this.CreateLookupProperties(tenant, paymentContext.FoodBankId, config, "single");
                 ISinglePaymentApi api = this.apiFactory.CreateSinglePaymentApi(config);
                 verifiedPayment = await api.SingleIdGetAsync(notification.Id, cancellationToken: cancellationToken)
                     .ConfigureAwait(false);
             }
             catch (ApiException ex)
             {
-                this.TrackVerificationFailure("EasypayApiLookupFailed", notification.Key, ex.Message);
+                this.TrackVerificationFailure("EasypayApiLookupFailed", notification.Key, ex.Message, lookupProperties);
                 return EasyPayWebhookVerificationResult.Invalid("easypay_api_lookup_failed");
             }
 
@@ -268,18 +281,16 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services.EasyPay
                 return EasyPayWebhookVerificationResult.Invalid("subscription_id_mismatch");
             }
 
+            Dictionary<string, string> lookupProperties = null;
             try
             {
                 var tenant = this.httpContextAccessor.HttpContext.GetTenant();
                 int? foodBankId = subscription.InitialDonation?.FoodBank?.Id;
                 var config = this.credentialsFactory.CreateConfiguration(tenant, foodBankId);
-                this.telemetryClient.TrackEvent(
-                    "EasypaySubscriptionReadStarted",
-                    new Dictionary<string, string>
-                    {
-                        { "EasypaySubscriptionId", easyPaySubscriptionId.ToString() },
-                        { "TransactionKey", notification.Key },
-                    });
+                lookupProperties = this.CreateLookupProperties(tenant, foodBankId, config, "subscription");
+                lookupProperties.Add("EasypaySubscriptionId", easyPaySubscriptionId.ToString());
+                lookupProperties.Add("TransactionKey", notification.Key);
+                this.telemetryClient.TrackEvent("EasypaySubscriptionReadStarted", lookupProperties);
 
                 ISubscriptionPaymentApi api = this.apiFactory.CreateSubscriptionPaymentApi(config);
                 var verified = await api.SubscriptionIdGetAsync(easyPaySubscriptionId, cancellationToken: cancellationToken)
@@ -300,14 +311,11 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services.EasyPay
                     return EasyPayWebhookVerificationResult.Invalid("subscription_id_mismatch");
                 }
 
-                this.telemetryClient.TrackEvent(
-                    "EasypaySubscriptionReadSucceeded",
-                    new Dictionary<string, string>
-                    {
-                        { "EasypaySubscriptionId", easyPaySubscriptionId.ToString() },
-                        { "TransactionKey", notification.Key },
-                        { "TransactionCount", (verified.Transactions?.Count ?? 0).ToString(CultureInfo.InvariantCulture) },
-                    });
+                var readSucceededProperties = new Dictionary<string, string>(lookupProperties)
+                {
+                    { "TransactionCount", (verified.Transactions?.Count ?? 0).ToString(CultureInfo.InvariantCulture) },
+                };
+                this.telemetryClient.TrackEvent("EasypaySubscriptionReadSucceeded", readSucceededProperties);
 
                 if (notification.Type == NotificationGeneric.TypeEnum.SubscriptionCreate)
                 {
@@ -355,32 +363,34 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services.EasyPay
                         subscription.InitialDonation.DonationAmount);
                 if (!match.IsMatch)
                 {
+                    var rejectedProperties = new Dictionary<string, string>(lookupProperties)
+                    {
+                        { "NotificationId", notification.Id.ToString() },
+                        { "Reason", match.FailureReason },
+                    };
                     this.telemetryClient.TrackEvent(
                         "EasypaySubscriptionTransactionRejected",
-                        new Dictionary<string, string>
-                        {
-                            { "EasypaySubscriptionId", easyPaySubscriptionId.ToString() },
-                            { "NotificationId", notification.Id.ToString() },
-                            { "TransactionKey", notification.Key },
-                            { "Reason", match.FailureReason },
-                        });
+                        rejectedProperties);
                     return EasyPayWebhookVerificationResult.Invalid(match.FailureReason);
                 }
 
+                var selectedProperties = new Dictionary<string, string>(lookupProperties)
+                {
+                    { "NotificationId", notification.Id.ToString() },
+                    { "EasypayPaymentId", match.Evidence.EasypayPaymentId },
+                };
                 this.telemetryClient.TrackEvent(
                     "EasypaySubscriptionTransactionSelected",
-                    new Dictionary<string, string>
-                    {
-                        { "EasypaySubscriptionId", easyPaySubscriptionId.ToString() },
-                        { "NotificationId", notification.Id.ToString() },
-                        { "EasypayPaymentId", match.Evidence.EasypayPaymentId },
-                        { "TransactionKey", notification.Key },
-                    });
+                    selectedProperties);
                 return EasyPayWebhookVerificationResult.Valid(match.Evidence);
             }
             catch (ApiException ex)
             {
-                this.TrackVerificationFailure("EasypaySubscriptionReadFailed", notification.Key, ex.Message);
+                this.TrackVerificationFailure(
+                    "EasypaySubscriptionReadFailed",
+                    notification.Key,
+                    ex.Message,
+                    lookupProperties);
                 return EasyPayWebhookVerificationResult.Invalid("easypay_subscription_read_failed");
             }
         }
@@ -412,15 +422,90 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services.EasyPay
             return (donation, donation?.FoodBank?.Id);
         }
 
-        private void TrackVerificationFailure(string eventName, string transactionKey, string detail)
+        private Dictionary<string, string> CreateLookupProperties(
+            BancoAlimentar.AlimentaEstaIdeia.Sas.Model.Tenant tenant,
+            int? foodBankId,
+            Easypay.Rest.Client.Client.Configuration easypayConfiguration,
+            string resource)
         {
+            var properties = new Dictionary<string, string>
+            {
+                { "TenantId", tenant?.Id.ToString(CultureInfo.InvariantCulture) ?? "unknown" },
+                { "TenantName", tenant?.Name ?? "unknown" },
+                { "TenantPaymentStrategy", tenant?.PaymentStrategy.ToString() ?? "unknown" },
+                { "FoodBankId", foodBankId?.ToString(CultureInfo.InvariantCulture) ?? "not_applicable" },
+                { "EasypayResource", resource },
+                { "EasypayApiHost", GetApiHost(easypayConfiguration?.BasePath) },
+                { "EasypayApiPath", GetApiPath(easypayConfiguration?.BasePath) },
+                { "EasypayCredentialScope", GetCredentialScope(tenant) },
+            };
+
+            if (easypayConfiguration?.ApiKey != null
+                && easypayConfiguration.ApiKey.TryGetValue("AccountId", out string accountId))
+            {
+                properties.Add("EasypayAccountIdSuffix", GetAccountIdSuffix(accountId));
+            }
+
+            return properties;
+        }
+
+        private void TrackVerificationFailure(
+            string eventName,
+            string transactionKey,
+            string detail,
+            IDictionary<string, string> additionalProperties = null)
+        {
+            var properties = new Dictionary<string, string>
+            {
+                { "TransactionKey", transactionKey },
+                { "Detail", detail },
+            };
+
+            if (additionalProperties != null)
+            {
+                foreach (KeyValuePair<string, string> property in additionalProperties)
+                {
+                    properties.TryAdd(property.Key, property.Value);
+                }
+            }
+
             this.telemetryClient.TrackEvent(
                 eventName,
-                new Dictionary<string, string>
-                {
-                    { "TransactionKey", transactionKey },
-                    { "Detail", detail },
-                });
+                properties);
+        }
+
+        private string GetApiHost(string basePath)
+        {
+            if (!Uri.TryCreate(basePath, UriKind.Absolute, out Uri apiUri))
+            {
+                return "unavailable";
+            }
+
+            var hostUri = new UriBuilder(apiUri.Scheme, apiUri.Host, apiUri.IsDefaultPort ? -1 : apiUri.Port).Uri;
+            return hostUri.GetLeftPart(UriPartial.Authority);
+        }
+
+        private string GetApiPath(string basePath)
+        {
+            return Uri.TryCreate(basePath, UriKind.Absolute, out Uri apiUri)
+                ? apiUri.AbsolutePath
+                : "unavailable";
+        }
+
+        private string GetCredentialScope(BancoAlimentar.AlimentaEstaIdeia.Sas.Model.Tenant tenant)
+        {
+            return tenant?.PaymentStrategy == PaymentStrategy.SharedPaymentProcessor
+                ? "shared"
+                : tenant?.PaymentStrategy == PaymentStrategy.IndividualPaymentProcessorPerFoodBank
+                    ? "food_bank"
+                    : "unknown";
+        }
+
+        private string GetAccountIdSuffix(string accountId)
+        {
+            return !string.IsNullOrWhiteSpace(accountId) && accountId.Length > 4
+                ? accountId.Substring(accountId.Length - 4, 4)
+                : "masked";
         }
     }
 }
