@@ -140,6 +140,9 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Model
         /// </summary>
         public DbSet<Configuration> Configurations { get; set; }
 
+        /// <summary>Gets or sets administrator notifications.</summary>
+        public DbSet<AdminNotification> AdminNotifications { get; set; }
+
         /// <inheritdoc />
         public override int SaveChanges(bool acceptAllChangesOnSuccess)
         {
@@ -188,6 +191,16 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Model
             builder.Entity<PaymentNotifications>()
                 .Property(notification => notification.RowVersion)
                 .IsRowVersion();
+
+            builder.Entity<AdminNotification>(entity =>
+            {
+                entity.Property(notification => notification.Title).HasMaxLength(200).IsRequired();
+                entity.Property(notification => notification.Details).HasMaxLength(2000).IsRequired();
+                entity.Property(notification => notification.RequestId).HasMaxLength(128);
+                entity.Property(notification => notification.IdempotencyKey).HasMaxLength(200).IsRequired();
+                entity.HasIndex(notification => notification.IdempotencyKey).IsUnique();
+                entity.HasIndex(notification => new { notification.IsRead, notification.CreatedAtUtc });
+            });
 
             builder.Entity<EasyPayBaseClass>()
                 .Property(payment => payment.EasyPayPaymentId)

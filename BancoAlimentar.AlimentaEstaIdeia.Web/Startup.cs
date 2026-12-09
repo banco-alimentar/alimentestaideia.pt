@@ -24,6 +24,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web
     using BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages.FunctionExecutionReports;
     using BancoAlimentar.AlimentaEstaIdeia.Web.Extensions;
     using BancoAlimentar.AlimentaEstaIdeia.Web.Features;
+    using BancoAlimentar.AlimentaEstaIdeia.Web.Middleware;
     using BancoAlimentar.AlimentaEstaIdeia.Web.Pages;
     using BancoAlimentar.AlimentaEstaIdeia.Web.Pages.Tenants;
     using BancoAlimentar.AlimentaEstaIdeia.Web.Services;
@@ -91,6 +92,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web
                 FunctionExecutionReportConfiguration.Create(serviceProvider.GetRequiredService<IConfiguration>()));
             services.AddScoped<IFunctionExecutionReportReader, ConfiguredFunctionExecutionReportReader>();
             services.AddScoped<HomepageImageStorage>();
+            services.AddScoped<AdminNotificationService>();
             services.AddScoped<FunctionExecutionReportQueryService>();
             services.AddScoped<FunctionExecutionCommandsOptions>(serviceProvider =>
             {
@@ -202,6 +204,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web
             app.Use(BlockSuspiciousRequestsAsync);
             app.Use(RewriteReportPathsAsync);
             app.UseDoarMultitenancy();
+            app.UseMiddleware<AdminErrorNotificationMiddleware>();
             app.UseMiddleware<HomepageImageMiddleware>();
             app.UseWhen(
                 context => IsCompressibleStaticAssetRequest(context),

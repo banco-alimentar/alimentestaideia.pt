@@ -229,6 +229,11 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository
                     continue;
                 }
 
+                if (this.HasSuccessfulPaymentForDonation(payment.Donation.Id))
+                {
+                    continue;
+                }
+
                 if (!this.HasActiveOrSentEmailNotification(payment.Id))
                 {
                     result.Add(payment);
@@ -236,6 +241,29 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository
             }
 
             return result;
+        }
+
+        /// <summary>Rechecks that a Multibanco reminder is still eligible immediately before dispatch.</summary>
+        public bool IsMultiBankReminderStillEligible(int paymentId)
+        {
+            MultiBankPayment payment = this.DbContext.MultiBankPayments
+                .Include(value => value.Donation)
+                .AsNoTracking()
+                .FirstOrDefault(value => value.Id == paymentId);
+            return payment != null
+                && DonationPaymentCompletion.IsAwaitingMultiBankPayment(payment.Donation, payment)
+                && !this.HasSuccessfulPaymentForDonation(payment.Donation.Id);
+        }
+
+        private bool HasSuccessfulPaymentForDonation(int donationId)
+        {
+            return this.DbContext.Payments.Any(payment =>
+                EF.Property<int?>(payment, "DonationId") == donationId
+                && payment.Completed.HasValue
+                && (payment.Status == "Success"
+                    || payment.Status == "COMPLETED"
+                    || payment.Status == "Paid"
+                    || payment.Status == "Authorised"));
         }
 
         private PaymentNotifications GetEmailNotification(int paymentId, NotificationType notificationType)

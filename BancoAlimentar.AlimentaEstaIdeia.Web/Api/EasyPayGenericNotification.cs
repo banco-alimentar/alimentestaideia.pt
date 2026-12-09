@@ -14,6 +14,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Api
     using BancoAlimentar.AlimentaEstaIdeia.Model;
     using BancoAlimentar.AlimentaEstaIdeia.Repository;
     using BancoAlimentar.AlimentaEstaIdeia.Web.Extensions;
+    using BancoAlimentar.AlimentaEstaIdeia.Web.Services;
     using BancoAlimentar.AlimentaEstaIdeia.Web.Services.EasyPay;
     using BancoAlimentar.AlimentaEstaIdeia.Web.Telemetry;
     using Easypay.Rest.Client.Model;
@@ -33,6 +34,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Api
         private readonly IMail mail;
         private readonly TelemetryClient telemetryClient;
         private readonly IEasyPayWebhookVerifier webhookVerifier;
+        private readonly AdminNotificationService adminNotificationService;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="EasyPayGenericNotification"/> class.
@@ -42,12 +44,14 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Api
         /// <param name="telemetryClient">Telemetry client.</param>
         /// <param name="mail">Mail service.</param>
         /// <param name="webhookVerifier">Easypay webhook verifier.</param>
+        /// <param name="adminNotificationService">Admin notification service.</param>
         public EasyPayGenericNotification(
             IUnitOfWork context,
             IConfiguration configuration,
             TelemetryClient telemetryClient,
             IMail mail,
-            IEasyPayWebhookVerifier webhookVerifier)
+            IEasyPayWebhookVerifier webhookVerifier,
+            AdminNotificationService adminNotificationService)
             : base(context, configuration, telemetryClient, mail)
         {
             this.context = context;
@@ -55,6 +59,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Api
             this.mail = mail;
             this.telemetryClient = telemetryClient;
             this.webhookVerifier = webhookVerifier;
+            this.adminNotificationService = adminNotificationService;
         }
 
         /// <summary>
@@ -145,6 +150,11 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Api
                         notificationRequest.Key,
                         notificationRequest.Status,
                         notificationRequest.Messages.FirstOrDefault());
+
+                    if (notificationRequest.Status == NotificationGeneric.StatusEnum.Success && donationId > 0)
+                    {
+                        await this.adminNotificationService.NotifyDuplicatePaymentIfNeededAsync(donationId);
+                    }
 
                     messages.Add($"Alimenteestaideia: Generic notification completed for payment id {paymentId}, multibanco donation id {donationId} (it maybe null)");
                 }
