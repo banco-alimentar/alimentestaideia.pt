@@ -14,6 +14,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Sas.Core.HostedServices
     using BancoAlimentar.AlimentaEstaIdeia.Sas.ConfigurationProvider;
     using BancoAlimentar.AlimentaEstaIdeia.Sas.ConfigurationProvider.TenantConfiguration.Options;
     using BancoAlimentar.AlimentaEstaIdeia.Sas.Core.StaticFileProvider;
+    using BancoAlimentar.AlimentaEstaIdeia.Sas.Core.Tenant;
     using BancoAlimentar.AlimentaEstaIdeia.Sas.Model;
     using Microsoft.AspNetCore.Hosting;
     using Microsoft.EntityFrameworkCore;
@@ -100,9 +101,23 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Sas.Core.HostedServices
                     }
 
                     InfrastructureDbContext context = scope.ServiceProvider.GetRequiredService<InfrastructureDbContext>();
-                    List<Model.Tenant> tenants = await context.Tenants.AsNoTracking()
-                        .Where(tenant => tenant.Domains.Any(domain => domain.Environment == environment.EnvironmentName))
-                        .ToListAsync(passToken);
+                    TenantData? localTenant = this.options.UseLocalTenantForStaticAssetSync && environment.IsDevelopment()
+                        ? scope.ServiceProvider.GetRequiredService<LocalDevelopmentOverride>().GetOverrideTenantName()
+                        : null;
+                    IQueryable<Model.Tenant> tenantQuery = context.Tenants.AsNoTracking();
+                    if (localTenant is not null)
+                    {
+                        string domainName = localTenant.Name;
+                        tenantQuery = tenantQuery.Where(tenant => tenant.Domains.Any(domain =>
+                            domain.Environment == environment.EnvironmentName && domain.DomainName == domainName));
+                    }
+                    else
+                    {
+                        tenantQuery = tenantQuery.Where(tenant => tenant.Domains.Any(domain => domain.Environment == environment.EnvironmentName));
+                    }
+
+                    List<Model.Tenant> tenants = await tenantQuery.ToListAsync(passToken);
+                    TenantDevelopmentOptions developmentOptions = localTenant?.TenantDevelopmentOptions ?? TenantDevelopmentOptions.ProductionOptions;
                     bootstrapFailures = 0;
 
                     foreach (Model.Tenant tenant in tenants)
@@ -121,7 +136,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Sas.Core.HostedServices
 
                         try
                         {
-                            await configurationManager.EnsureTenantConfigurationLoaded(tenant.Id, TenantDevelopmentOptions.ProductionOptions, passToken);
+                            await configurationManager.EnsureTenantConfigurationLoaded(tenant.Id, developmentOptions, passToken);
                             string? connectionString = configurationManager.GetTenantConfiguration(tenant.Id)?["AzureStorage:ConnectionString"];
                             if (string.IsNullOrWhiteSpace(connectionString))
                             {

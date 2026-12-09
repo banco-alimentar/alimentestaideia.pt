@@ -10,9 +10,11 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Sas.Core.Tests
     using BancoAlimentar.AlimentaEstaIdeia.Sas.ConfigurationProvider.TenantConfiguration.Options;
     using BancoAlimentar.AlimentaEstaIdeia.Sas.Core.HostedServices;
     using BancoAlimentar.AlimentaEstaIdeia.Sas.Core.StaticFileProvider;
+    using BancoAlimentar.AlimentaEstaIdeia.Sas.Core.Tenant;
     using BancoAlimentar.AlimentaEstaIdeia.Sas.Model;
     using Microsoft.AspNetCore.Hosting;
     using Microsoft.EntityFrameworkCore;
+    using Microsoft.Extensions.Configuration;
     using Microsoft.Extensions.DependencyInjection;
     using Microsoft.Extensions.Logging.Abstractions;
     using Microsoft.Extensions.Options;
@@ -42,6 +44,25 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Sas.Core.Tests
             harness.Cache.Verify(cache => cache.ResyncFromBlobAsync(harness.Tenants[0].PublicId, "tenant1", "test-only", true, It.IsAny<CancellationToken>()), Times.Exactly(2));
             Assert.Equal(2, harness.ScopesCreated);
             harness.Manager.Verify(manager => manager.LoadTenantConfiguration(), Times.Never);
+        }
+
+        /// <summary>
+        /// Local refresh uses the localhost override without loading another development tenant.
+        /// </summary>
+        [Fact]
+        public async Task LocalRefreshOnlyLoadsTheOverriddenTenant()
+        {
+            await using Harness harness = await Harness.CreateAsync(tenantCount: 2, localTenantDomain: "tenant2.example");
+            await harness.Service.StartAsync(CancellationToken.None);
+            Assert.Equal(harness.Clock.GetUtcNow().AddDays(1), await harness.NextScheduleAsync(harness.Tenants[1].PublicId));
+            await harness.Clock.NextTimerAsync();
+
+            harness.Manager.Verify(manager => manager.EnsureTenantConfigurationLoaded(
+                harness.Tenants[1].Id,
+                It.Is<TenantDevelopmentOptions>(options => options.DomainIdentifier == "tenant2.example" && options.UseSecrets),
+                It.IsAny<CancellationToken>()), Times.Once);
+            harness.Manager.Verify(manager => manager.EnsureTenantConfigurationLoaded(
+                harness.Tenants[0].Id, It.IsAny<TenantDevelopmentOptions>(), It.IsAny<CancellationToken>()), Times.Never);
         }
 
         /// <summary>
@@ -173,7 +194,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Sas.Core.Tests
             private readonly Dictionary<Guid, Queue<DateTimeOffset>> pendingSchedules = new Dictionary<Guid, Queue<DateTimeOffset>>();
             private int scopesCreated;
 
-            private Harness()
+            private Harness(string environmentName, string localTenantDomain)
             {
                 this.Manager.Setup(manager => manager.LoadTenantConfigurationAsync(It.IsAny<CancellationToken>())).ReturnsAsync(true);
                 this.Manager.Setup(manager => manager.EnsureTenantConfigurationLoaded(It.IsAny<int>(), It.IsAny<TenantDevelopmentOptions>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
@@ -190,11 +211,21 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Sas.Core.Tests
                         }
                     });
                 var environment = new Mock<IWebHostEnvironment>();
-                environment.SetupGet(item => item.EnvironmentName).Returns("Production");
+                environment.SetupGet(item => item.EnvironmentName).Returns(environmentName);
                 var services = new ServiceCollection();
                 services.AddSingleton(this.ConfigurationCache);
                 services.AddSingleton(this.Cache.Object);
                 services.AddSingleton(environment.Object);
+                if (localTenantDomain is not null)
+                {
+                    var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string>
+                    {
+                        ["Tenant-Override:DomainIdentifier"] = localTenantDomain,
+                        ["Tenant-Override:UseSecrets"] = "true",
+                    }).Build();
+                    services.AddSingleton(new LocalDevelopmentOverride(configuration));
+                }
+
                 services.AddScoped<IKeyVaultConfigurationManager>(_ =>
                 {
                     Interlocked.Increment(ref this.scopesCreated);
@@ -203,7 +234,8 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Sas.Core.Tests
                 string databaseName = Guid.NewGuid().ToString();
                 services.AddDbContext<InfrastructureDbContext>(options => options.UseInMemoryDatabase(databaseName));
                 this.services = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
-                this.Service = new TenantStaticSyncHostedService(NullLogger<TenantStaticSyncHostedService>.Instance, this.services, Options.Create(new TenantRuntimeOptions()), this.Clock);
+                var runtimeOptions = new TenantRuntimeOptions { UseLocalTenantForStaticAssetSync = localTenantDomain is not null };
+                this.Service = new TenantStaticSyncHostedService(NullLogger<TenantStaticSyncHostedService>.Instance, this.services, Options.Create(runtimeOptions), this.Clock);
             }
 
             public Mock<IKeyVaultConfigurationManager> Manager { get; } = new Mock<IKeyVaultConfigurationManager>();
@@ -220,9 +252,10 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Sas.Core.Tests
 
             public int ScopesCreated => Volatile.Read(ref this.scopesCreated);
 
-            public static async Task<Harness> CreateAsync(int tenantCount = 1)
+            public static async Task<Harness> CreateAsync(int tenantCount = 1, string localTenantDomain = null)
             {
-                var harness = new Harness();
+                string environmentName = localTenantDomain is null ? "Production" : "Development";
+                var harness = new Harness(environmentName, localTenantDomain);
                 using IServiceScope scope = harness.services.CreateScope();
                 InfrastructureDbContext context = scope.ServiceProvider.GetRequiredService<InfrastructureDbContext>();
                 for (int id = 1; id <= tenantCount; id++)
@@ -232,7 +265,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Sas.Core.Tests
                         Id = id,
                         PublicId = Guid.NewGuid(),
                         Name = $"tenant{id}",
-                        Domains = new List<DomainIdentifier> { new DomainIdentifier { DomainName = $"tenant{id}.example", Environment = "Production" } },
+                        Domains = new List<DomainIdentifier> { new DomainIdentifier { DomainName = $"tenant{id}.example", Environment = environmentName } },
                     });
                 }
 

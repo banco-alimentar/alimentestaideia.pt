@@ -12,6 +12,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - **Options considered:** Keep three retries for non-daily frequencies or restore zero retries for all subscription frequencies.
   - **Decision:** Send `Retries = 0` for every new subscription, restoring the previous provider behavior and avoiding the daily-frequency rejection.
   - **Rollout:** No manual steps are required. Easypay will not automatically retry a failed capture within a subscription cycle.
+- Scope [local static asset refresh](BancoAlimentar.AlimentaEstaIdeia.Sas.Core/HostedServices/TenantStaticSyncHostedService.cs) to the localhost tenant.
+  - **Context:** The localhost profile selected Alimenta Esta Ideia, but background asset refresh also contacted the Banco Alimentar tenant vault and retried its expired credential.
+  - **Options considered:** Disable local asset refresh or have local refresh use the same tenant selection as localhost requests.
+  - **Decision:** Enable localhost tenant selection for asset refresh in the local web launch profiles. The option applies only in Development.
+  - **Rollout:** Restart the local web app with its normal launch profile. No database or Azure setting changes are required.
+- Align [Identity Stores and Configuration Abstractions](Directory.Packages.props) with ASP.NET Core 10.
+  - **Context:** Dependabot PR #964 upgraded both packages to 11.0.0. MSBuild reported `MSB3277` because SAS Model referenced Identity Stores 11 while Common used the ASP.NET Core 10 shared framework.
+  - **Options considered:** Suppress the warning, upgrade the application framework, or restore the matching package versions.
+  - **Decision:** Pin both packages to 10.0.15 so the model libraries and shared framework use the same major version.
+  - **Rollout:** Restore packages and rebuild. No deployment configuration changes are required.
 - Preserve homepage image processing failures in [HomepageImageStorage](BancoAlimentar.AlimentaEstaIdeia.Web/Services/HomepageImageStorage.cs) and make upload validation tolerate an unset localized test result in [IndexModel](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/HomepageImage/Index.cshtml.cs).
   - **Context:** Azure run 2924 failed the homepage image upload test after it entered the invalid-image handler. The original processing exception was discarded, and the mocked localizer returned null. Replacing the fixture with a decoder-valid PNG did not change the Azure failure.
   - **Options considered:** Continue changing the image fixture, suppress the failure, or preserve the underlying processing exception and prevent null localization output from masking it.
@@ -46,6 +56,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - **Rollout:** Deploy the web application. No schema migration is required.
 
 ### Added
+- Add [Easypay webhook lookup diagnostics](BancoAlimentar.AlimentaEstaIdeia.Web/Services/EasyPay/EasyPayApiWebhookVerifier.cs).
+  - **Context:** Request telemetry already records the incoming URL and tenant, but lookup failure events did not identify the selected food bank, credential scope, or Easypay API host.
+  - **Options considered:** Rely on correlated request and dependency telemetry, or add a small set of safe routing details to the lookup events.
+  - **Decision:** Include tenant, payment strategy, food-bank id, Easypay API host/path, credential scope, resource type, and a masked AccountId suffix. Never log the API key.
+  - **Rollout:** Deploy the web application. Use operation ID to correlate `EasypayApiLookupFailed` or subscription-read events with the request and dependency. No migration is required.
 - Remember the test recipient on [/Admin/EmailTest](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/EmailTest.cshtml) with a one-year, HttpOnly cookie scoped to that page.
   - **Context:** Administrators had to re-enter the recipient for each email test.
   - **Options considered:** Keep the recipient only for the current request or retain it in a browser cookie.
