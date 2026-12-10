@@ -91,6 +91,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.TestHost
                 this.RemoveTenantStaticSyncHostedService(services);
                 this.ConfigureEnglishLocalizationForTests(services);
                 IntegrationTestMailConfiguration.AddTrackedStubMail(services);
+
                 // Allow repeated end-to-end challenge flows without weakening the production limiter.
                 // RateLimiterOptions has no public policy replacement API, so remove the app policy
                 // from its internal maps before adding a test-only policy with a larger budget.
