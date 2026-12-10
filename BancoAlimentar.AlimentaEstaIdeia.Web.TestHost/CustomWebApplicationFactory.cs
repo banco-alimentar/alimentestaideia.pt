@@ -7,8 +7,11 @@
 namespace BancoAlimentar.AlimentaEstaIdeia.Web.TestHost
 {
     using System;
+    using System.Collections;
     using System.Collections.Generic;
     using System.Linq;
+    using System.Reflection;
+    using System.Threading.RateLimiting;
     using BancoAlimentar.AlimentaEstaIdeia.Model;
     using BancoAlimentar.AlimentaEstaIdeia.Model.Identity;
     using BancoAlimentar.AlimentaEstaIdeia.Model.Initializer;
@@ -26,6 +29,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.TestHost
     using Microsoft.AspNetCore.Identity;
     using Microsoft.AspNetCore.Localization;
     using Microsoft.AspNetCore.Mvc.Testing;
+    using Microsoft.AspNetCore.RateLimiting;
     using Microsoft.EntityFrameworkCore;
     using Microsoft.EntityFrameworkCore.Diagnostics;
     using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -86,6 +90,33 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.TestHost
                 this.ConfigureTestHostServices(services, context.Configuration);
                 this.RemoveTenantStaticSyncHostedService(services);
                 this.ConfigureEnglishLocalizationForTests(services);
+                IntegrationTestMailConfiguration.AddTrackedStubMail(services);
+
+                // Allow repeated end-to-end challenge flows without weakening the production limiter.
+                // RateLimiterOptions has no public policy replacement API, so remove the app policy
+                // from its internal maps before adding a test-only policy with a larger budget.
+                services.Configure<RateLimiterOptions>(options =>
+                {
+                    foreach (string mapName in new[] { "PolicyMap", "UnactivatedPolicyMap" })
+                    {
+                        var policyMap = typeof(RateLimiterOptions)
+                            .GetProperty(mapName, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)?
+                            .GetValue(options) as IDictionary;
+                        policyMap?.Remove("admin-email-challenge");
+                    }
+
+                    options.AddPolicy(
+                        "admin-email-challenge",
+                        _ => RateLimitPartition.GetFixedWindowLimiter(
+                            "integration-tests",
+                            _ => new FixedWindowRateLimiterOptions
+                            {
+                                AutoReplenishment = true,
+                                PermitLimit = 1000,
+                                QueueLimit = 0,
+                                Window = TimeSpan.FromMinutes(5),
+                            }));
+                });
                 services.Replace(ServiceDescriptor.Scoped<IEasyPayWebhookVerifier, IntegrationTestEasyPayWebhookVerifier>());
             });
         }

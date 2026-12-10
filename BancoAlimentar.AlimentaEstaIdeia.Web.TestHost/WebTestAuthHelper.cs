@@ -6,13 +6,18 @@
 
 namespace BancoAlimentar.AlimentaEstaIdeia.Web.TestHost
 {
+    using System;
     using System.Collections.Generic;
     using System.Net;
     using System.Net.Http;
+    using System.Text.RegularExpressions;
     using System.Threading.Tasks;
     using AngleSharp.Html.Dom;
+    using BancoAlimentar.AlimentaEstaIdeia.Model.Identity;
     using BancoAlimentar.AlimentaEstaIdeia.Testing.Common;
+    using Microsoft.AspNetCore.Identity;
     using Microsoft.AspNetCore.Mvc.Testing;
+    using Microsoft.Extensions.DependencyInjection;
 
     /// <summary>
     /// Signs in users through the Identity UI for integration tests.
@@ -38,6 +43,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.TestHost
                 AllowAutoRedirect = allowAutoRedirect,
             });
             await LoginAsync(client, email, password);
+            await CompleteAdminEmailChallengeIfRequiredAsync(factory, client, email);
             return client;
         }
 
@@ -65,6 +71,64 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.TestHost
             {
                 response.EnsureSuccessStatusCode();
             }
+        }
+
+        private static async Task CompleteAdminEmailChallengeIfRequiredAsync(
+            WebApplicationFactory<Program> factory,
+            HttpClient client,
+            string email)
+        {
+            using (var scope = factory.Services.CreateScope())
+            {
+                var userManager = scope.ServiceProvider.GetRequiredService<UserManager<WebUser>>();
+                var user = await userManager.FindByEmailAsync(email);
+                if (user == null
+                    || (!await userManager.IsInRoleAsync(user, "Admin")
+                        && !await userManager.IsInRoleAsync(user, "Manager")
+                        && !await userManager.IsInRoleAsync(user, "SuperAdmin")))
+                {
+                    return;
+                }
+            }
+
+            var challengePage = await client.GetAsync("/Identity/Account/AdminEmailChallenge?returnUrl=%2FAdmin");
+            challengePage.EnsureSuccessStatusCode();
+            var challengeDocument = await HtmlHelpers.GetDocumentAsync(challengePage);
+            var sendCodeForm = (IHtmlFormElement)challengeDocument.QuerySelector(
+                "form[action*='handler=SendCode']");
+            if (sendCodeForm == null)
+            {
+                throw new InvalidOperationException("The admin email challenge form was not rendered for an admin user.");
+            }
+
+            var sendCodeResponse = await client.SendAsync(
+                sendCodeForm,
+                (IHtmlButtonElement)sendCodeForm.QuerySelector("button[type='submit']"));
+            sendCodeResponse.EnsureSuccessStatusCode();
+
+            var tracker = factory.Services.GetRequiredService<StubMailTracker>();
+            var codeMatch = Regex.Match(tracker.LastBody, @"\b\d{6}\b");
+            if (!codeMatch.Success || tracker.LastRecipient != email)
+            {
+                throw new InvalidOperationException("The admin email challenge code was not captured by the integration test mail stub.");
+            }
+
+            var verifyDocument = await HtmlHelpers.GetDocumentAsync(sendCodeResponse);
+            var verifyCodeForm = (IHtmlFormElement)verifyDocument.QuerySelector(
+                "form[action*='handler=VerifyCode']");
+            var verifyResponse = await client.SendAsync(
+                verifyCodeForm,
+                (IHtmlButtonElement)verifyCodeForm.QuerySelector("button[type='submit']"),
+                new Dictionary<string, string>
+                {
+                    ["code"] = codeMatch.Value,
+                });
+            if (verifyResponse.StatusCode != HttpStatusCode.Redirect)
+            {
+                verifyResponse.EnsureSuccessStatusCode();
+            }
+
+            tracker.ResetSendMailTracking();
         }
     }
 }

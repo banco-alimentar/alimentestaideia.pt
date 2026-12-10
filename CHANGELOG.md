@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Security
+- Require email verification before local-credential sessions enter the Admin area, and throttle sign-in attempts in [IdentityServiceCollectionExtensions.cs](BancoAlimentar.AlimentaEstaIdeia.Web/Extensions/IdentityServiceCollectionExtensions.cs), [Login.cshtml.cs](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Identity/Pages/Account/Login.cshtml.cs), and [PaymentServiceCollectionExtensions.cs](BancoAlimentar.AlimentaEstaIdeia.Web/Extensions/PaymentServiceCollectionExtensions.cs).
+  - **Context:** Admin and Manager accounts can sign in with a local password, and password failures were not counted toward Identity lockout.
+  - **Options considered:** Keep local password sign-in as the only gate, rely on authenticator MFA only when users enable it, or require a time-limited email challenge for local sessions and add account/IP throttles.
+  - **Decision:** External-provider and email-code sessions can enter Admin directly. Other privileged sessions must verify a code, valid for 10 minutes, before receiving an eight-hour Admin step-up claim. Identity locks accounts for five minutes after five failed password attempts; the app also applies per-IP limits to login and challenge requests.
+  - **Rollout:** No database migration is required. Existing authenticated Admin sessions will complete the email challenge the first time they request `/Admin`. The in-app IP limiter is process-local; configure a shared edge/WAF limit if the site runs multiple instances.
+
 ### Fixed
 - Resolve NuGet restore failures by updating centrally managed .NET packages in [Directory.Packages.props](Directory.Packages.props).
   - **Context:** Restore treated NU1903 as an error because Microsoft.Bcl.Cryptography 10.0.15 is affected by GHSA-jhxf-6qff-p2jg. NU1109 also reported 10.0.16 dependency requirements for FileProviders, Hosting, logging, and supporting packages, while the central .NET package pins were 10.0.15.

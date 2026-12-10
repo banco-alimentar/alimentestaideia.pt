@@ -214,6 +214,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web
             app.UseCors(azureWebSiteOrigin);
             app.UseRateLimiter();
             app.UseAuthentication();
+            app.UseMiddleware<AdminAuthenticationGateMiddleware>();
             app.UseAuthorization();
             app.UseEndpoints(endpoints => endpoints.MapHealthChecks("/status"));
             app.UseDonationTelemetryMiddleware();

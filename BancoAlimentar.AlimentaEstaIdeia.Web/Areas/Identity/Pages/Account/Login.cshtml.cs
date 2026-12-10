@@ -27,12 +27,14 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Identity.Pages.Account
     using Microsoft.AspNetCore.Mvc.Localization;
     using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
     using Microsoft.AspNetCore.Mvc.RazorPages;
+    using Microsoft.AspNetCore.RateLimiting;
     using Microsoft.Extensions.Logging;
 
     /// <summary>
     /// Login model.
     /// </summary>
     [AllowAnonymous]
+    [EnableRateLimiting("identity-login")]
     public class LoginModel : PageModel
     {
         private const string EmailCodeSessionKey = "LoginEmailCode";
@@ -355,13 +357,11 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Identity.Pages.Account
             {
                 var user = await userManager.FindByEmailAsync(Input.Email);
 
-                // This doesn't count login failures towards account lockout
-                // To enable password failures to trigger account lockout, set lockoutOnFailure: true
                 var result = await signInManager.PasswordSignInAsync(
                     user != null ? user.UserName : Input.Email,
                     Input.Password,
                     Input.RememberMe,
-                    lockoutOnFailure: false);
+                    lockoutOnFailure: true);
                 if (result.Succeeded)
                 {
                     logger.LogInformation("User logged in.");
