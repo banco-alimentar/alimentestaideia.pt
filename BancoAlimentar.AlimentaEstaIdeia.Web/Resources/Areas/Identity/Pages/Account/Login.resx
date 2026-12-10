@@ -192,6 +192,18 @@
   <data name="EmailCodeInstructions" xml:space="preserve">
     <value>Se existir uma conta com este endereço, enviámos um código de acesso para o seu email. Introduza-o abaixo para iniciar sessão.</value>
   </data>
+  <data name="AdminEmailCodeTitle" xml:space="preserve">
+    <value>Confirmar acesso à administração</value>
+  </data>
+  <data name="AdminEmailCodeInstructions" xml:space="preserve">
+    <value>Para continuar para a administração, confirme o código enviado para o endereço de email da sua conta.</value>
+  </data>
+  <data name="AdminEmailCodeVerify" xml:space="preserve">
+    <value>Confirmar código</value>
+  </data>
+  <data name="AdminEmailCodeUnavailable" xml:space="preserve">
+    <value>Não é possível confirmar o acesso. Verifique se o endereço de email da sua conta está confirmado.</value>
+  </data>
   <data name="EmailCodeLabel" xml:space="preserve">
     <value>Código de acesso</value>
   </data>

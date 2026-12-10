@@ -7,6 +7,7 @@
 namespace BancoAlimentar.AlimentaEstaIdeia.Web.Extensions
 {
     using System;
+    using System.Net;
     using System.Threading.RateLimiting;
     using BancoAlimentar.AlimentaEstaIdeia.Sas.Core.Services;
     using BancoAlimentar.AlimentaEstaIdeia.Web.Pages;
@@ -57,8 +58,40 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Extensions
                         options.PermitLimit = 30;
                         options.QueueLimit = 0;
                     });
+                rateLimiterOptions.AddPolicy(
+                    "identity-login",
+                    context => RateLimitPartition.GetFixedWindowLimiter(
+                        GetClientIpAddress(context.Connection.RemoteIpAddress),
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            AutoReplenishment = true,
+                            PermitLimit = 12,
+                            QueueLimit = 0,
+                            Window = TimeSpan.FromMinutes(5),
+                        }));
+                rateLimiterOptions.AddPolicy(
+                    "admin-email-challenge",
+                    context => RateLimitPartition.GetFixedWindowLimiter(
+                        GetClientIpAddress(context.Connection.RemoteIpAddress),
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            AutoReplenishment = true,
+                            PermitLimit = 10,
+                            QueueLimit = 0,
+                            Window = TimeSpan.FromMinutes(5),
+                        }));
             });
             return services;
+        }
+
+        private static string GetClientIpAddress(IPAddress address)
+        {
+            if (address == null)
+            {
+                return "unknown";
+            }
+
+            return address.IsIPv4MappedToIPv6 ? address.MapToIPv4().ToString() : address.ToString();
         }
     }
 }

@@ -1,0 +1,24 @@
+@page
+@model BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Identity.Pages.Account.AdminEmailChallengeModel
+
+<h2>@Localizer["AdminEmailCodeTitle"]</h2>
+<p>@Localizer["AdminEmailCodeInstructions"]</p>
+
+<div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+@if (Model.CodeSent)
+{
+    <form asp-page-handler="VerifyCode" method="post" class="mb-2">
+        <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+        <div class="form-group">
+            <label for="code">@Localizer["EmailCodeLabel"]</label>
+            <input id="code" name="code" class="form-control" autocomplete="one-time-code" inputmode="numeric" maxlength="6" required />
+        </div>
+        <button type="submit" class="btn btn-primary">@Localizer["AdminEmailCodeVerify"]</button>
+    </form>
+}
+
+<form asp-page-handler="SendCode" method="post">
+    <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+    <button type="submit" class="btn btn-outline-secondary">@Localizer["SendEmailCode"]</button>
+</form>
