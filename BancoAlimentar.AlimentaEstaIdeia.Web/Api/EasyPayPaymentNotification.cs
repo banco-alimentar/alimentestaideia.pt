@@ -14,6 +14,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Api
     using BancoAlimentar.AlimentaEstaIdeia.Repository;
     using BancoAlimentar.AlimentaEstaIdeia.Web.Api.Model;
     using BancoAlimentar.AlimentaEstaIdeia.Web.Extensions;
+    using BancoAlimentar.AlimentaEstaIdeia.Web.Services;
     using BancoAlimentar.AlimentaEstaIdeia.Web.Services.EasyPay;
     using BancoAlimentar.AlimentaEstaIdeia.Web.Telemetry;
     using Easypay.Rest.Client.Model;
@@ -34,6 +35,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Api
         private readonly IConfiguration configuration;
         private readonly TelemetryClient telemetryClient;
         private readonly IEasyPayWebhookVerifier webhookVerifier;
+        private readonly AdminNotificationService adminNotificationService;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="EasyPayPaymentNotification"/> class.
@@ -43,18 +45,21 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Api
         /// <param name="telemetryClient">Telemetry client.</param>
         /// <param name="mail">Mail service.</param>
         /// <param name="webhookVerifier">Easypay webhook verifier.</param>
+        /// <param name="adminNotificationService">Admin notification service.</param>
         public EasyPayPaymentNotification(
             IUnitOfWork context,
             IConfiguration configuration,
             TelemetryClient telemetryClient,
             IMail mail,
-            IEasyPayWebhookVerifier webhookVerifier)
+            IEasyPayWebhookVerifier webhookVerifier,
+            AdminNotificationService adminNotificationService)
             : base(context, configuration, telemetryClient, mail)
         {
             this.context = context;
             this.configuration = configuration;
             this.telemetryClient = telemetryClient;
             this.webhookVerifier = webhookVerifier;
+            this.adminNotificationService = adminNotificationService;
         }
 
         /// <summary>
@@ -126,6 +131,11 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Api
 
             int completedDonationId = result.DonationId;
 
+            if (completedDonationId > 0)
+            {
+                await this.adminNotificationService.NotifyDuplicatePaymentIfNeededAsync(completedDonationId);
+            }
+
             if (result.DonationId == 0)
             {
                 if (!string.IsNullOrWhiteSpace(value.Transaction?.Key))
@@ -142,7 +152,11 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Api
             // Invoice email is sent only after the donation is marked paid in CompleteEasyPayPaymentAsync.
             if (completedDonationId > 0)
             {
-                await this.SendInvoiceEmail(completedDonationId, value.Transaction.Key, result.PaymentId);
+                Donation donation = this.context.Donation.GetFullDonationById(completedDonationId);
+                if (donation?.ConfirmedPayment?.Id == result.PaymentId)
+                {
+                    await this.SendInvoiceEmail(completedDonationId, value.Transaction.Key, result.PaymentId);
+                }
             }
 
             this.HttpContext.Items.Add(KeyNames.DonationIdKey, result.DonationId);

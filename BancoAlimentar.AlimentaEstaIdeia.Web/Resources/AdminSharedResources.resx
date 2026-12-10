@@ -528,4 +528,21 @@
   <data name="CountdownSeconds" xml:space="preserve"><value>s</value></data>
   <data name="HomepageImageUploadInvalidSize" xml:space="preserve"><value>A imagem deve ter entre 1 byte e 10 MB.</value></data>
   <data name="HomepageImageUploadInvalidType" xml:space="preserve"><value>Carregue uma imagem PNG ou JPEG válida.</value></data>
+  <data name="AdminNotificationsTitle" xml:space="preserve"><value>Notificações de administração</value></data>
+  <data name="AdminNotificationsUnreadCount" xml:space="preserve"><value>Notificações não lidas</value></data>
+  <data name="AdminNotificationsEmpty" xml:space="preserve"><value>Sem notificações de administração.</value></data>
+  <data name="AdminNotificationSettingsTitle" xml:space="preserve"><value>Definições de email</value></data>
+  <data name="Type" xml:space="preserve"><value>Tipo</value></data>
+  <data name="Title" xml:space="preserve"><value>Título</value></data>
+  <data name="Pagination" xml:space="preserve"><value>Paginação</value></data>
+  <data name="AdminNotificationEmailAddress" xml:space="preserve"><value>Email de notificações administrativas</value></data>
+  <data name="AdminNotificationDuplicatePaymentEmail" xml:space="preserve"><value>Email para pagamentos duplicados</value></data>
+  <data name="AdminNotificationServerErrorEmail" xml:space="preserve"><value>Email para erros internos do servidor</value></data>
+  <data name="AdminNotificationRead" xml:space="preserve"><value>Lida</value></data>
+  <data name="AdminNotificationUnread" xml:space="preserve"><value>Não lida</value></data>
+  <data name="AdminNotificationMarkRead" xml:space="preserve"><value>Marcar como lida</value></data>
+  <data name="AdminNotificationMarkUnread" xml:space="preserve"><value>Marcar como não lida</value></data>
+  <data name="AdminNotificationTypeDuplicatePayment" xml:space="preserve"><value>Pagamento duplicado</value></data>
+  <data name="AdminNotificationTypeInternalServerError" xml:space="preserve"><value>Erro interno do servidor</value></data>
+  <data name="AdminNotificationSettingsSaved" xml:space="preserve"><value>Definições de notificação guardadas.</value></data>
 </root>
