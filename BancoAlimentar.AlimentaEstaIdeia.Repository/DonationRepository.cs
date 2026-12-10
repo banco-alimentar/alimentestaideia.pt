@@ -402,13 +402,55 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository
                     .Where(p => p.PayPalPaymentId == token)
                     .FirstOrDefault();
 
+                if (paypalPayment != null)
+                {
+                    int? linkedDonationId = this.DbContext.Entry(paypalPayment)
+                        .Property<int?>("DonationId")
+                        .CurrentValue;
+                    if (linkedDonationId.HasValue && linkedDonationId.Value != donation.Id)
+                    {
+                        return false;
+                    }
+                }
+
                 if (donation.PaymentStatus == PaymentStatus.Payed)
                 {
-                    return paypalPayment != null
+                    if (paypalPayment != null
                         && this.IsConfirmedPayment(
                             donation,
                             paypalPayment,
-                            this.GetConfirmedPaymentId(donation));
+                            this.GetConfirmedPaymentId(donation)))
+                    {
+                        return true;
+                    }
+
+                    if (!string.Equals(status, "COMPLETED", StringComparison.OrdinalIgnoreCase)
+                        || (paypalPayment?.Donation != null && paypalPayment.Donation.Id != donation.Id))
+                    {
+                        return false;
+                    }
+
+                    if (paypalPayment == null)
+                    {
+                        paypalPayment = new PayPalPayment { Created = DateTime.UtcNow };
+                        this.DbContext.PayPalPayments.Add(paypalPayment);
+                    }
+
+                    paypalPayment.PayPalPaymentId = token;
+                    paypalPayment.Status = status;
+                    paypalPayment.PayerId = payerId;
+                    paypalPayment.Completed = DateTime.UtcNow;
+                    paypalPayment.Donation = donation;
+                    this.DbContext.SaveChanges();
+                    this.TelemetryClient.TrackEvent(
+                        "PayPalCaptureRecordedForAlreadyConfirmedDonation",
+                        new Dictionary<string, string>
+                        {
+                            { "DonationId", donation.Id.ToString(CultureInfo.InvariantCulture) },
+                            { "ConfirmedPaymentId", this.GetConfirmedPaymentId(donation)?.ToString(CultureInfo.InvariantCulture) ?? donation.ConfirmedPayment?.Id.ToString(CultureInfo.InvariantCulture) ?? string.Empty },
+                            { "PaymentId", paypalPayment.Id.ToString(CultureInfo.InvariantCulture) },
+                        });
+                    return true;
                 }
 
                 if (paypalPayment == null)
@@ -526,6 +568,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository
                 .Include(p => p.ConfirmedPayment)
                 .Where(p => p.PaymentList.Any(q => q.TransactionKey == transactionkey))
                 .FirstOrDefault();
+            this.TryRestoreDonationStatusFromConfirmedPayment(donation);
 
             for (int attempt = 1; ; attempt++)
             {
@@ -861,7 +904,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository
         /// <returns>A reference to the <see cref="Donation"/>.</returns>
         public Donation GetFullDonationById(int donationId)
         {
-            return this.DbContext.Donations
+            Donation donation = this.DbContext.Donations
                 .Where(p => p.Id == donationId)
                 .Include(p => p.User)
                 .Include(p => p.User.Address)
@@ -869,8 +912,48 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository
                 .Include("DonationItems.ProductCatalogue")
                 .Include(p => p.FoodBank)
                 .Include(p => p.ConfirmedPayment)
+                .Include(p => p.PaymentList)
                 .Include(p => p.ReferralEntity)
                 .FirstOrDefault();
+
+            // Repair older records where a completed payment was stored but the donation status
+            // was left waiting. The canonical payment link remains authoritative when present.
+            if (donation != null && donation.PaymentStatus != PaymentStatus.Payed)
+            {
+                BasePayment confirmedPayment = donation.ConfirmedPayment;
+                if (confirmedPayment?.Completed.HasValue == true
+                    && DonationPaymentCompletion.IsSuccessfulPaymentStatus(confirmedPayment.Status))
+                {
+                    if (!this.DbContext.Database.IsRelational())
+                    {
+                        donation.PaymentStatus = PaymentStatus.Payed;
+                        this.DbContext.SaveChanges();
+                    }
+                    else
+                    {
+                        Guid expectedToken = donation.ConcurrencyToken;
+                        Guid newToken = Guid.NewGuid();
+                        int updatedRows = this.DbContext.Donations
+                            .Where(item => item.Id == donation.Id
+                                && item.PaymentStatus != PaymentStatus.Payed
+                                && item.ConcurrencyToken == expectedToken)
+                            .ExecuteUpdate(setters => setters
+                                .SetProperty(item => item.PaymentStatus, PaymentStatus.Payed)
+                                .SetProperty(item => item.ConcurrencyToken, newToken));
+                        if (updatedRows == 1)
+                        {
+                            donation.PaymentStatus = PaymentStatus.Payed;
+                            donation.ConcurrencyToken = newToken;
+                            var entry = this.DbContext.Entry(donation);
+                            entry.Property(item => item.PaymentStatus).OriginalValue = PaymentStatus.Payed;
+                            entry.Property(item => item.PaymentStatus).IsModified = false;
+                            entry.Property(item => item.ConcurrencyToken).OriginalValue = newToken;
+                        }
+                    }
+                }
+            }
+
+            return donation;
         }
 
         /// <summary>
@@ -1267,6 +1350,11 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository
 
         private bool ApplyPolledPaymentStatus(Donation donation, BasePayment payment, SinglePaymentStatus status)
         {
+            if (this.TryRestoreDonationStatusFromConfirmedPayment(donation))
+            {
+                return true;
+            }
+
             bool wasPaid = donation.PaymentStatus == PaymentStatus.Payed;
             bool isSuccessfulStatus = status == SinglePaymentStatus.Paid || status == SinglePaymentStatus.Authorised;
             if (wasPaid && !isSuccessfulStatus)
@@ -1318,6 +1406,47 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository
             }
 
             this.DbContext.SaveChanges();
+            return true;
+        }
+
+        private bool TryRestoreDonationStatusFromConfirmedPayment(Donation donation)
+        {
+            if (donation == null || donation.PaymentStatus == PaymentStatus.Payed)
+            {
+                return false;
+            }
+
+            BasePayment confirmedPayment = donation.ConfirmedPayment;
+            if (confirmedPayment == null)
+            {
+                int? confirmedPaymentId = this.GetConfirmedPaymentId(donation);
+                if (confirmedPaymentId.HasValue)
+                {
+                    confirmedPayment = this.DbContext.Payments
+                        .FirstOrDefault(payment => payment.Id == confirmedPaymentId.Value);
+                    donation.ConfirmedPayment = confirmedPayment;
+                }
+            }
+
+            if (confirmedPayment?.Completed.HasValue != true
+                || !DonationPaymentCompletion.IsSuccessfulPaymentStatus(confirmedPayment.Status))
+            {
+                return false;
+            }
+
+            if (!this.TryCompleteDonationPayment(donation, confirmedPayment, trustProviderPaidStatus: true))
+            {
+                return false;
+            }
+
+            this.DbContext.SaveChanges();
+            this.TelemetryClient.TrackEvent(
+                "DonationPaymentStatusRestoredFromConfirmedPayment",
+                new Dictionary<string, string>
+                {
+                    { "DonationId", donation.Id.ToString(CultureInfo.InvariantCulture) },
+                    { "ConfirmedPaymentId", confirmedPayment.Id.ToString(CultureInfo.InvariantCulture) },
+                });
             return true;
         }
 
@@ -1476,6 +1605,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository
 
             if (payment.Donation != null)
             {
+                this.TryRestoreDonationStatusFromConfirmedPayment(payment.Donation);
                 donationId = payment.Donation.Id;
                 bool paymentWasAlreadyConfirmed = payment.Donation.PaymentStatus == PaymentStatus.Payed
                     && this.IsConfirmedPayment(
@@ -1495,8 +1625,38 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository
                             payment,
                             this.GetConfirmedPaymentId(payment.Donation)))
                     {
-                        throw new InvalidOperationException(
-                            $"EasyPay capture {easyPayId} belongs to a donation already confirmed by another payment.");
+                        if (!DonationPaymentCompletion.CanCompleteDonationPayment(
+                            payment.Donation,
+                            payment,
+                            requested,
+                            paid))
+                        {
+                            this.TelemetryClient.TrackEvent(
+                                "EasyPayDuplicateCaptureAmountMismatch",
+                                new Dictionary<string, string>
+                                {
+                                    { "DonationId", donationId.ToString(CultureInfo.InvariantCulture) },
+                                    { "PaymentId", payment.Id.ToString(CultureInfo.InvariantCulture) },
+                                    { "ExpectedAmount", payment.Donation.DonationAmount.ToString(CultureInfo.InvariantCulture) },
+                                });
+                            return 0;
+                        }
+
+                        // This is a real second provider capture. Record its provider values and
+                        // acknowledge it without replacing the donation's canonical payment.
+                        ApplyEasyPayProviderValues(payment, easyPayId, requested, paid, fixedFee, variableFee, tax, transfer);
+                        DonationPaymentCompletion.MarkSuccessfulEasyPayPayment(payment);
+                        this.TelemetryClient.TrackEvent(
+                            "EasyPayCaptureRecordedForAlreadyConfirmedDonation",
+                            new Dictionary<string, string>
+                            {
+                                { "DonationId", donationId.ToString(CultureInfo.InvariantCulture) },
+                                { "ConfirmedPaymentId", this.GetConfirmedPaymentId(payment.Donation)?.ToString(CultureInfo.InvariantCulture) ?? payment.Donation.ConfirmedPayment?.Id.ToString(CultureInfo.InvariantCulture) ?? string.Empty },
+                                { "PaymentId", payment.Id.ToString(CultureInfo.InvariantCulture) },
+                                { "EasyPayId", easyPayId ?? string.Empty },
+                            });
+                        await this.DbContext.SaveChangesAsync();
+                        return donationId;
                     }
 
                     return 0;

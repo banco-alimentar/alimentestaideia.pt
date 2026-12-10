@@ -11,6 +11,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages
     using System.Linq;
     using System.Threading.Tasks;
     using BancoAlimentar.AlimentaEstaIdeia.Model;
+    using BancoAlimentar.AlimentaEstaIdeia.Web.Services;
     using Microsoft.AspNetCore.Mvc.RazorPages;
     using Microsoft.EntityFrameworkCore;
 
@@ -20,14 +21,17 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages
     public class IndexModel : PageModel
     {
         private readonly ApplicationDbContext dbContext;
+        private readonly AdminNotificationService notificationService;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="IndexModel"/> class.
         /// </summary>
         /// <param name="dbContext">Application database context.</param>
-        public IndexModel(ApplicationDbContext dbContext)
+        /// <param name="notificationService">Admin notification service.</param>
+        public IndexModel(ApplicationDbContext dbContext, AdminNotificationService notificationService)
         {
             this.dbContext = dbContext;
+            this.notificationService = notificationService;
         }
 
         /// <summary>
@@ -45,11 +49,15 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages
         /// </summary>
         public IReadOnlyList<DonationActivityPoint> DailyDonations { get; private set; } = Array.Empty<DonationActivityPoint>();
 
+        /// <summary>Gets the number of unread admin notifications.</summary>
+        public int UnreadAdminNotificationCount { get; private set; }
+
         /// <summary>
         /// Execute the get operation.
         /// </summary>
         public async Task OnGetAsync()
         {
+            this.UnreadAdminNotificationCount = await this.notificationService.GetUnreadCountAsync();
             DateTime now = DateTime.UtcNow;
             DateTime currentHour = new(now.Year, now.Month, now.Day, now.Hour, 0, 0, DateTimeKind.Utc);
             DateTime currentDay = new(now.Year, now.Month, now.Day, 0, 0, 0, DateTimeKind.Utc);

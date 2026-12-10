@@ -84,6 +84,11 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Function
 
             foreach (var item in all)
             {
+                if (!context.PaymentNotificationRepository.IsMultiBankReminderStillEligible(item.Id))
+                {
+                    continue;
+                }
+
                 WebUser user = applicationDbContext.Payments
                     .Include(p => p.Donation.User)
                     .Where(p => p.Id == item.Id)
@@ -91,6 +96,13 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Function
                     .FirstOrDefault();
                 if (user != null)
                 {
+                    // The payment may have completed after the initial candidate check or while
+                    // the donor record was loaded. Recheck immediately before calling the web app.
+                    if (!context.PaymentNotificationRepository.IsMultiBankReminderStillEligible(item.Id))
+                    {
+                        continue;
+                    }
+
                     IOperationHolder<RequestTelemetry> requestTelemetry = this.TelemetryClient.StartOperation<RequestTelemetry>("GET MultibancoNotification");
                     var response = await this.client.GetAsync(string.Format(notificationEndpoint, item.Id, key));
                     requestTelemetry.Telemetry.ResponseCode = response.StatusCode.ToString();
