@@ -13,6 +13,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services
     using BancoAlimentar.AlimentaEstaIdeia.Model;
     using Microsoft.AspNetCore.Http;
     using Microsoft.EntityFrameworkCore;
+    using Microsoft.Extensions.Logging;
 
     /// <summary>
     /// Serves the selected homepage image without allowing caches to retain an old version.
@@ -20,14 +21,17 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services
     public class HomepageImageMiddleware
     {
         private readonly RequestDelegate next;
+        private readonly ILogger<HomepageImageMiddleware> logger;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="HomepageImageMiddleware"/> class.
         /// </summary>
         /// <param name="next">Next middleware.</param>
-        public HomepageImageMiddleware(RequestDelegate next)
+        /// <param name="logger">Logger for image storage failures.</param>
+        public HomepageImageMiddleware(RequestDelegate next, ILogger<HomepageImageMiddleware> logger)
         {
             this.next = next;
+            this.logger = logger;
         }
 
         /// <summary>
@@ -45,32 +49,50 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services
                 return;
             }
 
-            HomepageImageVersion? selectedImage = await dbContext.HomepageImageVersions
-                .AsNoTracking()
-                .Where(image => image.IsCurrent)
-                .OrderByDescending(image => image.UploadedAtUtc)
-                .ThenByDescending(image => image.Id)
-                .FirstOrDefaultAsync(context.RequestAborted);
-
-            if (selectedImage == null)
+            try
             {
-                await this.next(context);
-                return;
-            }
+                HomepageImageVersion? selectedImage = await dbContext.HomepageImageVersions
+                    .AsNoTracking()
+                    .Where(image => image.IsCurrent)
+                    .OrderByDescending(image => image.UploadedAtUtc)
+                    .ThenByDescending(image => image.Id)
+                    .FirstOrDefaultAsync(context.RequestAborted);
 
-            string imagePath = storage.GetPath(selectedImage.FileName);
-            if (!File.Exists(imagePath))
+                if (selectedImage == null)
+                {
+                    await this.next(context);
+                    return;
+                }
+
+                Stream imageStream = await storage.OpenReadAsync(selectedImage.FileName, context.RequestAborted);
+                if (imageStream == null)
+                {
+                    await this.next(context);
+                    return;
+                }
+
+                await using (imageStream)
+                {
+                    context.Response.ContentType = selectedImage.ContentType;
+                    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+                    context.Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
+                    context.Response.Headers["Pragma"] = "no-cache";
+                    context.Response.Headers["Expires"] = "0";
+                    await imageStream.CopyToAsync(context.Response.Body, context.RequestAborted);
+                }
+            }
+            catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
             {
-                await this.next(context);
-                return;
+                throw;
             }
-
-            context.Response.ContentType = selectedImage.ContentType;
-            context.Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
-            context.Response.Headers["Pragma"] = "no-cache";
-            context.Response.Headers["Expires"] = "0";
-            context.Response.ContentLength = new FileInfo(imagePath).Length;
-            await context.Response.SendFileAsync(imagePath, context.RequestAborted);
+            catch (Exception exception)
+            {
+                this.logger.LogWarning(exception, "Failed to load the homepage image; serving the bundled local image.");
+                if (!context.Response.HasStarted)
+                {
+                    await this.next(context);
+                }
+            }
         }
     }
 }

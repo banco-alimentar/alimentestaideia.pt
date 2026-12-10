@@ -10,9 +10,12 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services
     using System.IO;
     using System.Threading;
     using System.Threading.Tasks;
+    using Azure.Storage.Blobs;
+    using Azure.Storage.Blobs.Models;
     using Microsoft.AspNetCore.Hosting;
     using Microsoft.AspNetCore.Http;
     using Microsoft.Extensions.Configuration;
+    using Microsoft.Extensions.Hosting;
     using Microsoft.Extensions.Logging;
     using SkiaSharp;
 
@@ -25,6 +28,8 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services
         private const long MaximumDecodedPixelCount = 40 * 1000 * 1000;
         private static readonly int[] VariantWidths = [480, 768, 1200];
         private readonly string storagePath;
+        private readonly BlobContainerClient? blobContainer;
+        private readonly bool useLocalStorage;
         private readonly ILogger<HomepageImageStorage> logger;
 
         /// <summary>
@@ -38,6 +43,22 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services
             this.logger = logger;
             string configuredPath = configuration["HomepageImages:StoragePath"];
             string homePath = Environment.GetEnvironmentVariable("HOME");
+            string connectionString = configuration["AzureStorage:ConnectionString"];
+            if (!string.IsNullOrWhiteSpace(connectionString) && !connectionString.Contains("#{", StringComparison.Ordinal))
+            {
+                string containerName = configuration["AzureStorage:HomepageImagesContainerName"] ?? "homepage-images";
+                try
+                {
+                    this.blobContainer = new BlobContainerClient(connectionString, containerName);
+                }
+                catch (ArgumentException exception)
+                {
+                    this.logger.LogError(exception, "Azure Storage connection settings for homepage images are invalid.");
+                }
+            }
+
+            this.useLocalStorage = environment.IsDevelopment() && this.blobContainer == null;
+
             this.storagePath = !string.IsNullOrWhiteSpace(configuredPath)
                 ? Path.GetFullPath(configuredPath, environment.ContentRootPath)
                 : !string.IsNullOrWhiteSpace(homePath)
@@ -68,6 +89,11 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services
         /// <returns>Stored image metadata.</returns>
         public async Task<StoredHomepageImage> StoreAsync(IFormFile file, CancellationToken cancellationToken)
         {
+            if (!this.useLocalStorage && this.blobContainer == null)
+            {
+                throw new InvalidOperationException("AzureStorage:ConnectionString must be configured to upload homepage images outside Development.");
+            }
+
             if (file == null || file.Length == 0 || file.Length > MaximumImageSizeBytes)
             {
                 throw new InvalidDataException("The image must be between 1 byte and 10 MB.");
@@ -128,7 +154,165 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services
                 throw new InvalidDataException("Upload a valid PNG or JPEG image.", exception);
             }
 
+            if (this.blobContainer != null)
+            {
+                try
+                {
+                    await this.UploadLocalFileAsync(fileName, sourcePath, imageType.Value.ContentType, cancellationToken);
+                    foreach (int width in VariantWidths)
+                    {
+                        string variantName = GetVariantFileName(fileName, width);
+                        await this.UploadLocalFileAsync(variantName, this.GetPath(variantName), "image/webp", cancellationToken);
+                    }
+                }
+                catch
+                {
+                    File.Delete(sourcePath);
+                    foreach (int width in VariantWidths)
+                    {
+                        File.Delete(this.GetVariantPath(fileName, width));
+                    }
+
+                    throw;
+                }
+
+                File.Delete(sourcePath);
+                foreach (int width in VariantWidths)
+                {
+                    File.Delete(this.GetVariantPath(fileName, width));
+                }
+            }
+
             return new StoredHomepageImage(fileName, imageType.Value.ContentType);
+        }
+
+        /// <summary>
+        /// Checks whether an image exists and migrates a legacy local image to Azure when needed.
+        /// </summary>
+        /// <param name="fileName">Stored server-generated image filename.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>Whether the source image is available.</returns>
+        public async Task<bool> ExistsAsync(string fileName, CancellationToken cancellationToken)
+        {
+            string path = this.GetPath(fileName);
+            if (this.blobContainer == null)
+            {
+                return this.useLocalStorage && File.Exists(path);
+            }
+
+            if ((await this.blobContainer.GetBlobClient(fileName).ExistsAsync(cancellationToken)).Value)
+            {
+                return true;
+            }
+
+            if (!File.Exists(path))
+            {
+                return false;
+            }
+
+            await this.MigrateLegacyFileAsync(fileName, cancellationToken);
+            return true;
+        }
+
+        /// <summary>
+        /// Opens an uploaded source image from Azure or the local development store.
+        /// </summary>
+        /// <param name="fileName">Stored server-generated image filename.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>The image stream, or null when the source is unavailable.</returns>
+        public async Task<Stream> OpenReadAsync(string fileName, CancellationToken cancellationToken)
+        {
+            _ = this.GetPath(fileName);
+            if (this.blobContainer == null)
+            {
+                string path = this.GetPath(fileName);
+                return this.useLocalStorage && File.Exists(path) ? new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read) : null;
+            }
+
+            BlobClient blob = this.blobContainer.GetBlobClient(fileName);
+            if ((await blob.ExistsAsync(cancellationToken)).Value)
+            {
+                return await DownloadToMemoryAsync(blob, cancellationToken);
+            }
+
+            string legacyPath = this.GetPath(fileName);
+            if (!File.Exists(legacyPath))
+            {
+                return null;
+            }
+
+            await this.MigrateLegacyFileAsync(fileName, cancellationToken);
+            return await DownloadToMemoryAsync(blob, cancellationToken);
+        }
+
+        /// <summary>
+        /// Opens a responsive WebP image, creating and uploading a missing legacy variant when needed.
+        /// </summary>
+        /// <param name="fileName">Stored server-generated image filename.</param>
+        /// <param name="width">Requested responsive image width.</param>
+        /// <param name="cancellationToken">Cancellation token.</param>
+        /// <returns>The image stream, or null when the source is unavailable.</returns>
+        public async Task<Stream> OpenVariantAsync(string fileName, int width, CancellationToken cancellationToken)
+        {
+            _ = this.GetPath(fileName);
+            if (Array.IndexOf(VariantWidths, width) < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(width));
+            }
+
+            if (this.blobContainer == null)
+            {
+                if (!this.useLocalStorage || !File.Exists(this.GetPath(fileName)))
+                {
+                    return null;
+                }
+
+                string localVariantPath = await this.GetOrCreateVariantPathAsync(fileName, width, cancellationToken);
+                return new FileStream(localVariantPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            }
+
+            string variantName = GetVariantFileName(fileName, width);
+            BlobClient variantBlob = this.blobContainer.GetBlobClient(variantName);
+            if ((await variantBlob.ExistsAsync(cancellationToken)).Value)
+            {
+                return await DownloadToMemoryAsync(variantBlob, cancellationToken);
+            }
+
+            string sourcePath = this.GetPath(fileName);
+            BlobContainerClient container = this.blobContainer ?? throw new InvalidOperationException("Azure Blob Storage is not configured.");
+            if (File.Exists(sourcePath) && !(await container.GetBlobClient(fileName).ExistsAsync(cancellationToken)).Value)
+            {
+                await this.MigrateLegacyFileAsync(fileName, cancellationToken);
+                return await DownloadToMemoryAsync(variantBlob, cancellationToken);
+            }
+
+            bool sourceWasAlreadyLocal = File.Exists(sourcePath);
+            sourcePath = await this.EnsureLocalSourceAsync(fileName, cancellationToken);
+            if (sourcePath == null)
+            {
+                return null;
+            }
+
+            string variantPath = this.GetVariantPath(fileName, width);
+            bool variantWasAlreadyLocal = File.Exists(variantPath);
+            string generatedVariantPath = await this.GetOrCreateVariantPathAsync(fileName, width, cancellationToken);
+            try
+            {
+                await this.UploadLocalFileAsync(variantName, generatedVariantPath, "image/webp", cancellationToken);
+                return await DownloadToMemoryAsync(variantBlob, cancellationToken);
+            }
+            finally
+            {
+                if (!variantWasAlreadyLocal)
+                {
+                    File.Delete(generatedVariantPath);
+                }
+
+                if (!sourceWasAlreadyLocal)
+                {
+                    File.Delete(sourcePath);
+                }
+            }
         }
 
         /// <summary>
@@ -172,10 +356,75 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services
             return null;
         }
 
-        private string GetVariantPath(string fileName, int width)
+        private static async Task<Stream> DownloadToMemoryAsync(BlobClient blob, CancellationToken cancellationToken)
+        {
+            var response = await blob.DownloadContentAsync(cancellationToken);
+            return response.Value.Content.ToStream();
+        }
+
+        private static string GetContentType(string fileName)
+        {
+            return string.Equals(Path.GetExtension(fileName), ".png", StringComparison.OrdinalIgnoreCase) ? "image/png" : "image/jpeg";
+        }
+
+        private static string GetVariantFileName(string fileName, int width)
         {
             string nameWithoutExtension = Path.GetFileNameWithoutExtension(fileName);
-            return this.GetPath($"{nameWithoutExtension}-{width}.webp");
+            return $"{nameWithoutExtension}-{width}.webp";
+        }
+
+        private string GetVariantPath(string fileName, int width)
+        {
+            return this.GetPath(GetVariantFileName(fileName, width));
+        }
+
+        private async Task UploadLocalFileAsync(string blobName, string path, string contentType, CancellationToken cancellationToken)
+        {
+            BlobContainerClient container = this.blobContainer ?? throw new InvalidOperationException("Azure Blob Storage is not configured.");
+            await container.CreateIfNotExistsAsync(PublicAccessType.None, cancellationToken: cancellationToken);
+            await using FileStream input = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            var options = new BlobUploadOptions
+            {
+                HttpHeaders = new BlobHttpHeaders { ContentType = contentType },
+            };
+            await container.GetBlobClient(blobName).UploadAsync(input, options, cancellationToken);
+        }
+
+        private async Task<string> EnsureLocalSourceAsync(string fileName, CancellationToken cancellationToken)
+        {
+            string sourcePath = this.GetPath(fileName);
+            if (File.Exists(sourcePath))
+            {
+                return sourcePath;
+            }
+
+            BlobContainerClient container = this.blobContainer ?? throw new InvalidOperationException("Azure Blob Storage is not configured.");
+            BlobClient sourceBlob = container.GetBlobClient(fileName);
+            if (!(await sourceBlob.ExistsAsync(cancellationToken)).Value)
+            {
+                return null;
+            }
+
+            Directory.CreateDirectory(this.storagePath);
+            var response = await sourceBlob.DownloadContentAsync(cancellationToken);
+            await File.WriteAllBytesAsync(sourcePath, response.Value.Content.ToArray(), cancellationToken);
+            return sourcePath;
+        }
+
+        private async Task MigrateLegacyFileAsync(string fileName, CancellationToken cancellationToken)
+        {
+            string sourcePath = this.GetPath(fileName);
+            await this.UploadLocalFileAsync(fileName, sourcePath, GetContentType(fileName), cancellationToken);
+            foreach (int width in VariantWidths)
+            {
+                string variantPath = this.GetVariantPath(fileName, width);
+                if (!File.Exists(variantPath))
+                {
+                    await this.CreateVariantAsync(fileName, width, cancellationToken);
+                }
+
+                await this.UploadLocalFileAsync(GetVariantFileName(fileName, width), variantPath, "image/webp", cancellationToken);
+            }
         }
 
         private async Task CreateVariantsAsync(string fileName, CancellationToken cancellationToken)

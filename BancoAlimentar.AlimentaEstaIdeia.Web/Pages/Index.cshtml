@@ -8,9 +8,9 @@
 @{
     ViewData["Title"] = "Home page";
     var currentImageVersion = await HomepageImageDbContext.HomepageImageVersions.AsNoTracking().Where(image => image.IsCurrent).Select(image => image.Id).FirstOrDefaultAsync();
-    var homepageImageUrl = currentImageVersion > 0 ? Url.Content($"~/homepage-image/{currentImageVersion}/1200.webp") : Url.Content("~/img/comida-1200.webp");
+    var homepageImageUrl = currentImageVersion > 0 ? Url.Content($"~/homepage-image/{currentImageVersion}/1200.webp?storage=blob") : Url.Content("~/img/comida-1200.webp");
     var homepageImageSrcSet = currentImageVersion > 0
-        ? $"{Url.Content($"~/homepage-image/{currentImageVersion}/480.webp")} 480w, {Url.Content($"~/homepage-image/{currentImageVersion}/768.webp")} 768w, {Url.Content($"~/homepage-image/{currentImageVersion}/1200.webp")} 1200w"
+        ? $"{Url.Content($"~/homepage-image/{currentImageVersion}/480.webp?storage=blob")} 480w, {Url.Content($"~/homepage-image/{currentImageVersion}/768.webp?storage=blob")} 768w, {Url.Content($"~/homepage-image/{currentImageVersion}/1200.webp?storage=blob")} 1200w"
         : $"{Url.Content("~/img/comida-480.webp")} 480w, {Url.Content("~/img/comida-768.webp")} 768w, {Url.Content("~/img/comida-1200.webp")} 1200w";
     var donationNumberFormat = (NumberFormatInfo)CultureInfo.GetCultureInfo("pt-PT").NumberFormat.Clone();
     donationNumberFormat.NumberGroupSeparator = ".";

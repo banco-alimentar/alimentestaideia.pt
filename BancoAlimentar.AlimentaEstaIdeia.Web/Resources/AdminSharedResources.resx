@@ -511,6 +511,8 @@
   <data name="HomepageImageDescription" xml:space="preserve"><value>Carregue uma nova imagem ou restaure qualquer versão anterior. A imagem atual muda imediatamente.</value></data>
   <data name="HomepageImageUploaded" xml:space="preserve"><value>A imagem foi carregada e está agora em utilização.</value></data>
   <data name="HomepageImageRestored" xml:space="preserve"><value>A versão selecionada está agora em utilização.</value></data>
+  <data name="HomepageImageUnavailable" xml:space="preserve"><value>Este ficheiro de imagem não está disponível no armazenamento e não pode ser restaurado.</value></data>
+  <data name="HomepageImageFileUnavailable" xml:space="preserve"><value>Ficheiro de imagem indisponível; a pré-visualização mostra a imagem predefinida.</value></data>
   <data name="HomepageImageUploadLabel" xml:space="preserve"><value>Escolher imagem</value></data>
   <data name="HomepageImageUploadHelp" xml:space="preserve"><value>Formatos aceites: PNG e JPEG. Será criada uma versão WebP otimizada em 480, 768 e 1200 px. Tamanho máximo: 10 MB.</value></data>
   <data name="HomepageImageUploadButton" xml:space="preserve"><value>Carregar imagem</value></data>
