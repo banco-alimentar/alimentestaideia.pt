@@ -1181,13 +1181,13 @@
         </member>
         <member name="M:BancoAlimentar.AlimentaEstaIdeia.Repository.Tests.RelationalConcurrencyModelTests.GenericWebhookRetryPreservesCompetingConfirmedPayment">
             <summary>
-            A concurrent successful capture cannot replace a different confirmed payment.
+            A concurrent successful capture is recorded without replacing a different confirmed payment.
             </summary>
             <returns>A <see cref="T:System.Threading.Tasks.Task"/> representing the operation.</returns>
         </member>
-        <member name="M:BancoAlimentar.AlimentaEstaIdeia.Repository.Tests.RelationalConcurrencyModelTests.GenericWebhookRejectsAlreadyConfirmedCompetingPayment">
+        <member name="M:BancoAlimentar.AlimentaEstaIdeia.Repository.Tests.RelationalConcurrencyModelTests.GenericWebhookRecordsAlreadyConfirmedCompetingPayment">
             <summary>
-            A successful notification for an already superseded payment must be rejected.
+            A successful notification for an already superseded payment is retained as payment evidence.
             </summary>
             <returns>A <see cref="T:System.Threading.Tasks.Task"/> representing the operation.</returns>
         </member>
@@ -1210,9 +1210,9 @@
             </summary>
             <returns>A <see cref="T:System.Threading.Tasks.Task"/> representing the asynchronous operation.</returns>
         </member>
-        <member name="M:BancoAlimentar.AlimentaEstaIdeia.Repository.Tests.RelationalConcurrencyModelTests.EasyPayWebhookRejectsSecondSuccessfulCapture">
+        <member name="M:BancoAlimentar.AlimentaEstaIdeia.Repository.Tests.RelationalConcurrencyModelTests.EasyPayWebhookRecordsSecondSuccessfulCapture">
             <summary>
-            A competing capture cannot replace a donation's already confirmed payment.
+            A second successful capture is recorded without replacing the confirmed payment.
             </summary>
             <returns>A <see cref="T:System.Threading.Tasks.Task"/> representing the operation.</returns>
         </member>
