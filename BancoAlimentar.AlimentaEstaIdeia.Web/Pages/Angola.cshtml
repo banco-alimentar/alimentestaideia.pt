@@ -7,9 +7,9 @@
 @{
     ViewData["Title"] = "Home page Angola";
     var currentImageVersion = await HomepageImageDbContext.HomepageImageVersions.AsNoTracking().Where(image => image.IsCurrent).Select(image => image.Id).FirstOrDefaultAsync();
-    var homepageImageUrl = currentImageVersion > 0 ? Url.Content($"~/homepage-image/{currentImageVersion}/1200.webp") : Url.Content("~/img/comida-1200.webp");
-    var homepageImage480Url = currentImageVersion > 0 ? Url.Content($"~/homepage-image/{currentImageVersion}/480.webp") : Url.Content("~/img/comida-480.webp");
-    var homepageImage768Url = currentImageVersion > 0 ? Url.Content($"~/homepage-image/{currentImageVersion}/768.webp") : Url.Content("~/img/comida-768.webp");
+    var homepageImageUrl = currentImageVersion > 0 ? Url.Content($"~/homepage-image/{currentImageVersion}/1200.webp?storage=blob") : Url.Content("~/img/comida-1200.webp");
+    var homepageImage480Url = currentImageVersion > 0 ? Url.Content($"~/homepage-image/{currentImageVersion}/480.webp?storage=blob") : Url.Content("~/img/comida-480.webp");
+    var homepageImage768Url = currentImageVersion > 0 ? Url.Content($"~/homepage-image/{currentImageVersion}/768.webp?storage=blob") : Url.Content("~/img/comida-768.webp");
 }
 
 

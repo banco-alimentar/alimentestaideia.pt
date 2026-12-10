@@ -20,6 +20,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
     using BancoAlimentar.AlimentaEstaIdeia.Repository.AzureTables;
     using BancoAlimentar.AlimentaEstaIdeia.Sas.Core;
     using BancoAlimentar.AlimentaEstaIdeia.Sas.Core.Services;
+    using BancoAlimentar.AlimentaEstaIdeia.Web.Services;
     using BancoAlimentar.AlimentaEstaIdeia.Web.Telemetry;
     using Easypay.Rest.Client.Api;
     using Easypay.Rest.Client.Client;
@@ -48,6 +49,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
         private readonly TelemetryClient telemetryClient;
         private readonly EasyPayBuilder easyPayBuilder;
         private readonly PayPalBuilder paypalBuilder;
+        private readonly AdminNotificationService adminNotificationService;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="PaymentModel"/> class.
@@ -57,18 +59,21 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
         /// <param name="easyPayBuilder">Easypay API builder.</param>
         /// <param name="paypalBuilder">PayPal API builder.</param>
         /// <param name="telemetryClient">Telemetry client.</param>
+        /// <param name="adminNotificationService">Admin notification service.</param>
         public PaymentModel(
             IConfiguration configuration,
             IUnitOfWork context,
             EasyPayBuilder easyPayBuilder,
             PayPalBuilder paypalBuilder,
-            TelemetryClient telemetryClient)
+            TelemetryClient telemetryClient,
+            AdminNotificationService adminNotificationService)
         {
             this.configuration = configuration;
             this.context = context;
             this.telemetryClient = telemetryClient;
             this.easyPayBuilder = easyPayBuilder;
             this.paypalBuilder = paypalBuilder;
+            this.adminNotificationService = adminNotificationService;
         }
 
         /// <summary>
@@ -213,6 +218,12 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
         /// <returns>A <see cref="Task{TResult}"/> representing the result of the asynchronous operation.</returns>
         public async Task<IActionResult> OnPostMbWayAsync()
         {
+            Donation = this.context.Donation.GetFullDonationById(DonationId);
+            if (Donation?.PaymentStatus == PaymentStatus.Payed)
+            {
+                return this.RedirectToPage("./Thanks", new { Donation.PublicId });
+            }
+
             PhoneNumber = NormalizePortuguesePhoneNumber(PhoneNumber);
             if (!IsValidPortugueseMobileNumber(PhoneNumber))
             {
@@ -271,6 +282,12 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
         /// <returns>A <see cref="Task{TResult}"/> representing the result of the asynchronous operation.</returns>
         public async Task<IActionResult> OnPostCreditCardAsync()
         {
+            Donation = this.context.Donation.GetFullDonationById(DonationId);
+            if (Donation?.PaymentStatus == PaymentStatus.Payed)
+            {
+                return this.RedirectToPage("./Thanks", new { Donation.PublicId });
+            }
+
             string transactionKey = Guid.NewGuid().ToString();
             InlineObject5 targetPayment = await CreateEasyPayPaymentAsync(transactionKey, SinglePaymentMethods.Cc);
             if (targetPayment != null && targetPayment.Method != null && !string.IsNullOrEmpty(targetPayment.Method.Url))
@@ -298,6 +315,12 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
         /// <returns>A <see cref="Task{TResult}"/> representing the result of the asynchronous operation.</returns>
         public async Task<IActionResult> OnPostPayWithMultibancoAsync()
         {
+            Donation = this.context.Donation.GetFullDonationById(DonationId);
+            if (Donation?.PaymentStatus == PaymentStatus.Payed)
+            {
+                return this.RedirectToPage("./Thanks", new { Donation.PublicId });
+            }
+
             string transactionKey = Guid.NewGuid().ToString();
             InlineObject5 targetPayment = await CreateEasyPayPaymentAsync(transactionKey, SinglePaymentMethods.Mb);
             if (Donation == null)
@@ -463,6 +486,8 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
                     return RedirectToPage("./Payment", new { PublicId = Donation.PublicId, paymentStatus = "err" });
                 }
 
+                await this.adminNotificationService.NotifyDuplicatePaymentIfNeededAsync(Donation.Id);
+
                 return RedirectToPage("./Thanks", new { Donation.PublicId });
             }
 
@@ -609,6 +634,11 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Pages
         {
             Sas.Model.Tenant tenant = this.HttpContext.GetTenant();
             Donation = this.context.Donation.GetFullDonationById(DonationId);
+            if (Donation?.PaymentStatus == PaymentStatus.Payed)
+            {
+                return null;
+            }
+
             SinglePaymentAuditingTable auditingTable = new SinglePaymentAuditingTable(
                 this.configuration,
                 this.Donation.PublicId.ToString(),

@@ -509,6 +509,8 @@
   <data name="HomepageImageDescription" xml:space="preserve"><value>Sube una imagen nueva o restaura una versión anterior. La imagen actual cambia al instante.</value></data>
   <data name="HomepageImageUploaded" xml:space="preserve"><value>La imagen se ha subido y ya está en uso.</value></data>
   <data name="HomepageImageRestored" xml:space="preserve"><value>La versión seleccionada ya está en uso.</value></data>
+  <data name="HomepageImageUnavailable" xml:space="preserve"><value>Este archivo de imagen no está disponible en el almacenamiento y no se puede restaurar.</value></data>
+  <data name="HomepageImageFileUnavailable" xml:space="preserve"><value>Archivo de imagen no disponible; la vista previa muestra la imagen predeterminada.</value></data>
   <data name="HomepageImageUploadLabel" xml:space="preserve"><value>Elegir imagen</value></data>
   <data name="HomepageImageUploadHelp" xml:space="preserve"><value>Formatos aceptados: PNG y JPEG. Se crearán versiones WebP optimizadas de 480, 768 y 1200 px. Tamaño máximo: 10 MB.</value></data>
   <data name="HomepageImageUploadButton" xml:space="preserve"><value>Subir imagen</value></data>
@@ -526,4 +528,21 @@
   <data name="CountdownSeconds" xml:space="preserve"><value>s</value></data>
   <data name="HomepageImageUploadInvalidSize" xml:space="preserve"><value>La imagen debe tener entre 1 byte y 10 MB.</value></data>
   <data name="HomepageImageUploadInvalidType" xml:space="preserve"><value>Sube una imagen PNG o JPEG válida.</value></data>
+  <data name="AdminNotificationsTitle" xml:space="preserve"><value>Notificaciones de administración</value></data>
+  <data name="AdminNotificationsUnreadCount" xml:space="preserve"><value>Notificaciones sin leer</value></data>
+  <data name="AdminNotificationsEmpty" xml:space="preserve"><value>No hay notificaciones de administración.</value></data>
+  <data name="AdminNotificationSettingsTitle" xml:space="preserve"><value>Configuración del correo</value></data>
+  <data name="Type" xml:space="preserve"><value>Tipo</value></data>
+  <data name="Title" xml:space="preserve"><value>Título</value></data>
+  <data name="Pagination" xml:space="preserve"><value>Paginación</value></data>
+  <data name="AdminNotificationEmailAddress" xml:space="preserve"><value>Correo de notificaciones administrativas</value></data>
+  <data name="AdminNotificationDuplicatePaymentEmail" xml:space="preserve"><value>Correo para pagos duplicados</value></data>
+  <data name="AdminNotificationServerErrorEmail" xml:space="preserve"><value>Correo para errores internos del servidor</value></data>
+  <data name="AdminNotificationRead" xml:space="preserve"><value>Leída</value></data>
+  <data name="AdminNotificationUnread" xml:space="preserve"><value>Sin leer</value></data>
+  <data name="AdminNotificationMarkRead" xml:space="preserve"><value>Marcar como leída</value></data>
+  <data name="AdminNotificationMarkUnread" xml:space="preserve"><value>Marcar como no leída</value></data>
+  <data name="AdminNotificationTypeDuplicatePayment" xml:space="preserve"><value>Pago duplicado</value></data>
+  <data name="AdminNotificationTypeInternalServerError" xml:space="preserve"><value>Error interno del servidor</value></data>
+  <data name="AdminNotificationSettingsSaved" xml:space="preserve"><value>Configuración de notificaciones guardada.</value></data>
 </root>

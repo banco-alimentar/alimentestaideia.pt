@@ -615,11 +615,11 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository.Tests
         }
 
         /// <summary>
-        /// A competing capture cannot replace a donation's already confirmed payment.
+        /// A second successful capture is recorded without replacing the confirmed payment.
         /// </summary>
         /// <returns>A <see cref="Task"/> representing the operation.</returns>
         [Fact]
-        public async Task EasyPayWebhookRejectsSecondSuccessfulCapture()
+        public async Task EasyPayWebhookRecordsSecondSuccessfulCapture()
         {
             await using SqliteConnection connection = await CreateOpenConnectionAsync();
             await using var seedContext = CreateContext(connection);
@@ -665,26 +665,52 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository.Tests
                 cache,
                 new TelemetryClient(telemetryConfiguration));
 
-            await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                repository.CompleteEasyPayPaymentAsync<CreditCardPayment>(
-                    Guid.NewGuid().ToString(),
-                    competingKey,
-                    Guid.NewGuid().ToString(),
-                    DateTime.UtcNow,
-                    requested: 10,
-                    paid: 10,
-                    fixedFee: 0.1f,
-                    variableFee: 0.2f,
-                    tax: 0.05f,
-                    transfer: 9.65f,
-                    configuration: null));
+            string competingEasyPayId = Guid.NewGuid().ToString();
+            var result = await repository.CompleteEasyPayPaymentAsync<CreditCardPayment>(
+                competingEasyPayId,
+                competingKey,
+                Guid.NewGuid().ToString(),
+                DateTime.UtcNow,
+                requested: 10,
+                paid: 10,
+                fixedFee: 0.1f,
+                variableFee: 0.2f,
+                tax: 0.05f,
+                transfer: 9.65f,
+                configuration: null);
+
+            Assert.Equal(donation.Id, result.DonationId);
+            Assert.True(result.PaymentId > 0);
+
+            var retryResult = await repository.CompleteEasyPayPaymentAsync<CreditCardPayment>(
+                competingEasyPayId,
+                competingKey,
+                Guid.NewGuid().ToString(),
+                DateTime.UtcNow,
+                requested: 10,
+                paid: 10,
+                fixedFee: 0.1f,
+                variableFee: 0.2f,
+                tax: 0.05f,
+                transfer: 9.65f,
+                configuration: null);
+
+            Assert.Equal(result, retryResult);
 
             await using ApplicationDbContext verificationContext = CreateContext(connection);
             var payments = await verificationContext.CreditCardPayments
                 .OrderBy(payment => payment.Id)
                 .ToListAsync();
             Assert.Equal(2, payments.Count);
-            Assert.Null(payments[1].EasyPayPaymentId);
+            Assert.Equal(competingEasyPayId, payments[1].EasyPayPaymentId);
+            Assert.True(payments[1].Completed.HasValue);
+            Assert.Equal(10, payments[1].Paid);
+
+            var persistedDonation = await verificationContext.Donations
+                .Include(value => value.ConfirmedPayment)
+                .SingleAsync();
+            Assert.Equal(PaymentStatus.Payed, persistedDonation.PaymentStatus);
+            Assert.Equal(confirmedKey, persistedDonation.ConfirmedPayment.TransactionKey);
         }
 
         /// <summary>

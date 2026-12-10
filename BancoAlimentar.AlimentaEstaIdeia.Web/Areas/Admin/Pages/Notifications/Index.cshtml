@@ -1,0 +1,101 @@
+﻿@page
+@model BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages.Notifications.IndexModel
+@using BancoAlimentar.AlimentaEstaIdeia.Model
+
+@{
+    ViewData["Title"] = AdminSharedLocalizer["AdminNotificationsTitle"].Value;
+}
+
+<h1>@AdminSharedLocalizer["AdminNotificationsTitle"]</h1>
+
+@if (!string.IsNullOrEmpty(Model.StatusMessage))
+{
+    <div class="alert alert-success" role="status">@AdminSharedLocalizer[Model.StatusMessage]</div>
+}
+
+<p>@AdminSharedLocalizer["AdminNotificationsUnreadCount"]: <strong>@Model.UnreadCount</strong></p>
+
+<section class="card mb-4" aria-labelledby="notification-settings-heading">
+    <div class="card-body">
+        <h2 id="notification-settings-heading" class="h4">@AdminSharedLocalizer["AdminNotificationSettingsTitle"]</h2>
+        <form method="post" asp-page-handler="Settings">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="form-group">
+                <label asp-for="Settings.EmailAddress">@AdminSharedLocalizer["AdminNotificationEmailAddress"]</label>
+                <input asp-for="Settings.EmailAddress" class="form-control" type="email" maxlength="320" autocomplete="email" />
+                <span asp-validation-for="Settings.EmailAddress" class="text-danger"></span>
+            </div>
+            <div class="form-check mb-2">
+                <input asp-for="Settings.DuplicatePaymentEmailEnabled" class="form-check-input" />
+                <label asp-for="Settings.DuplicatePaymentEmailEnabled" class="form-check-label">@AdminSharedLocalizer["AdminNotificationDuplicatePaymentEmail"]</label>
+            </div>
+            <div class="form-check mb-3">
+                <input asp-for="Settings.InternalServerErrorEmailEnabled" class="form-check-input" />
+                <label asp-for="Settings.InternalServerErrorEmailEnabled" class="form-check-label">@AdminSharedLocalizer["AdminNotificationServerErrorEmail"]</label>
+            </div>
+            <button type="submit" class="btn btn-primary">@AdminSharedLocalizer["Save"]</button>
+        </form>
+    </div>
+</section>
+
+@if (Model.Notifications.Count == 0)
+{
+    <p class="text-muted">@AdminSharedLocalizer["AdminNotificationsEmpty"]</p>
+}
+else
+{
+    <table class="table">
+        <caption>@AdminSharedLocalizer["AdminNotificationsTitle"]</caption>
+        <thead>
+            <tr>
+                <th scope="col">@AdminSharedLocalizer["Created"]</th>
+                <th scope="col">@AdminSharedLocalizer["Type"]</th>
+                <th scope="col">@AdminSharedLocalizer["Title"]</th>
+                <th scope="col">@AdminSharedLocalizer["Details"]</th>
+                <th scope="col">@AdminSharedLocalizer["Status"]</th>
+                <th scope="col">@AdminSharedLocalizer["Actions"]</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (AdminNotification notification in Model.Notifications)
+        {
+            <tr class="@(notification.IsRead ? string.Empty : "table-warning")">
+                <td>@notification.CreatedAtUtc.ToLocalTime().ToString("g")</td>
+                <td>@AdminSharedLocalizer[$"AdminNotificationType{notification.Type}"]</td>
+                <td>@notification.Title</td>
+                <td>
+                    @notification.Details
+                    @if (notification.DonationId.HasValue)
+                    {
+                        <div><a asp-area="Admin" asp-page="/Donations/Details" asp-route-id="@notification.DonationId.Value">@AdminSharedLocalizer["Donation"] #@notification.DonationId.Value</a></div>
+                    }
+                    @if (notification.PaymentId.HasValue)
+                    {
+                        <div>@AdminSharedLocalizer["PaymentId"]: @notification.PaymentId.Value</div>
+                    }
+                </td>
+                <td>@AdminSharedLocalizer[notification.IsRead ? "AdminNotificationRead" : "AdminNotificationUnread"]</td>
+                <td>
+                    <form method="post" asp-page-handler="ReadState" class="d-inline">
+                        <input type="hidden" name="id" value="@notification.Id" />
+                        <input type="hidden" name="isRead" value="@(!notification.IsRead)" />
+                        <input type="hidden" name="pageIndex" value="@Model.PageIndex" />
+                        <button class="btn btn-sm btn-outline-primary" type="submit">@AdminSharedLocalizer[notification.IsRead ? "AdminNotificationMarkUnread" : "AdminNotificationMarkRead"]</button>
+                    </form>
+                    <form method="post" asp-page-handler="Delete" class="d-inline">
+                        <input type="hidden" name="id" value="@notification.Id" />
+                        <input type="hidden" name="pageIndex" value="@Model.PageIndex" />
+                        <button class="btn btn-sm btn-outline-danger" type="submit">@AdminSharedLocalizer["Delete"]</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+
+    <nav aria-label="@AdminSharedLocalizer["Pagination"]">
+        <a asp-page="./Index" asp-route-pageIndex="@(Model.PageIndex - 1)" aria-disabled="@(Model.PageIndex <= 1)">@AdminSharedLocalizer["Previous"]</a>
+        <span>@AdminSharedLocalizer["Page"] @Model.PageIndex</span>
+        <a asp-page="./Index" asp-route-pageIndex="@(Model.PageIndex + 1)">@AdminSharedLocalizer["Next"]</a>
+    </nav>
+}

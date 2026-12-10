@@ -12,7 +12,9 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages.Donations
     using System.Linq;
     using System.Threading.Tasks;
     using BancoAlimentar.AlimentaEstaIdeia.Model;
+    using BancoAlimentar.AlimentaEstaIdeia.Repository;
     using BancoAlimentar.AlimentaEstaIdeia.Sas.Core.Services;
+    using BancoAlimentar.AlimentaEstaIdeia.Web.Services;
     using Easypay.Rest.Client.Api;
     using Easypay.Rest.Client.Client;
     using Microsoft.AspNetCore.Mvc;
@@ -35,6 +37,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages.Donations
         private readonly IConfiguration configuration;
         private readonly IStringLocalizer<AdminSharedResources> localizer;
         private readonly ILogger<DetailsModel> logger;
+        private readonly AdminNotificationService adminNotificationService;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="DetailsModel"/> class.
@@ -44,18 +47,21 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages.Donations
         /// <param name="configuration">Application configuration.</param>
         /// <param name="localizer">Admin resource localizer.</param>
         /// <param name="logger">Page logger.</param>
+        /// <param name="adminNotificationService">Admin notification service.</param>
         public DetailsModel(
             ApplicationDbContext context,
             EasyPayBuilder easyPayBuilder,
             IConfiguration configuration,
             IStringLocalizer<AdminSharedResources> localizer,
-            ILogger<DetailsModel> logger)
+            ILogger<DetailsModel> logger,
+            AdminNotificationService adminNotificationService)
         {
             this.context = context;
             this.easyPayBuilder = easyPayBuilder;
             this.configuration = configuration;
             this.localizer = localizer;
             this.logger = logger;
+            this.adminNotificationService = adminNotificationService;
         }
 
         /// <summary>
@@ -118,7 +124,6 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages.Donations
             }
 
             Donation = await context.Donations
-                .AsNoTracking()
                 .Include(donation => donation.ReferralEntity)
                 .Include(donation => donation.Campaign)
                 .Include(donation => donation.FoodBank)
@@ -132,6 +137,22 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages.Donations
             {
                 return NotFound();
             }
+
+            if (Donation.PaymentStatus != PaymentStatus.Payed
+                && Donation.ConfirmedPayment?.Completed.HasValue == true
+                && DonationPaymentCompletion.IsSuccessfulPaymentStatus(Donation.ConfirmedPayment.Status)
+                && DonationPaymentCompletion.CanCompleteDonationPayment(
+                    Donation,
+                    Donation.ConfirmedPayment,
+                    null,
+                    null,
+                    trustProviderPaidStatus: true))
+            {
+                Donation.PaymentStatus = PaymentStatus.Payed;
+                await context.SaveChangesAsync();
+            }
+
+            await this.adminNotificationService.NotifyDuplicatePaymentIfNeededAsync(Donation.Id);
 
             Payments = Donation.PaymentList?
                 .OrderByDescending(payment => payment.Created)

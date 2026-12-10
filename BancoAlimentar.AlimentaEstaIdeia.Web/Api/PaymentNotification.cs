@@ -78,6 +78,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Api
                 WebUser user = multibanco?.Donation?.User;
                 if (user != null &&
                     multibanco != null &&
+                    this.context.PaymentNotificationRepository.IsMultiBankReminderStillEligible(multibanco.Id) &&
                     DonationPaymentCompletion.IsAwaitingMultiBankPayment(multibanco.Donation, multibanco) &&
                     this.context.PaymentNotificationRepository.TryAddEmailNotification(
                         user,
@@ -92,6 +93,13 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Api
 
                         body = System.IO.File.ReadAllText(body);
                         body = this.ReplaceReminderDetails(body, multibanco);
+
+                        // Building the email can take time. Recheck once more at the side-effect
+                        // boundary so a payment recorded during preparation suppresses delivery.
+                        if (!this.context.PaymentNotificationRepository.IsMultiBankReminderStillEligible(multibanco.Id))
+                        {
+                            return this.Ok();
+                        }
 
                         bool sent = mail.SendMail(
                             body,

@@ -43,6 +43,16 @@
 
 <p>@Localizer["Intro"]</p>
 
+<p class="alert @(Model.UnreadAdminNotificationCount > 0 ? "alert-warning" : "alert-light")" role="status">
+    <a asp-area="Admin" asp-page="/Notifications/Index">
+        @AdminSharedLocalizer["AdminNotificationsTitle"]
+        @if (Model.UnreadAdminNotificationCount > 0)
+        {
+            <span class="badge badge-danger">@Model.UnreadAdminNotificationCount @AdminSharedLocalizer["AdminNotificationUnread"]</span>
+        }
+    </a>
+</p>
+
 <details class="card donation-overview mb-4" aria-labelledby="donation-overview-heading" open>
     <summary class="donation-overview-toggle p-4 p-lg-5">
         <div>

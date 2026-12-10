@@ -16,6 +16,10 @@ else if (TempData["HomepageImageStatus"]?.ToString() == "Restored")
 {
     <div class="alert alert-success" role="status">@AdminSharedLocalizer["HomepageImageRestored"]</div>
 }
+else if (TempData["HomepageImageStatus"]?.ToString() == "Unavailable")
+{
+    <div class="alert alert-warning" role="status">@AdminSharedLocalizer["HomepageImageUnavailable"]</div>
+}
 
 <form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="mb-4">
     <div asp-validation-summary="ModelOnly" class="text-danger"></div>
@@ -47,7 +51,13 @@ else
             @foreach (var image in Model.ImageVersions)
             {
                 <tr>
-                    <td><img src="@Url.Page("./Index", "Image", new { id = image.Id })" alt="@AdminSharedLocalizer["HomepageImagePreview"]" style="max-width: 180px; max-height: 100px; object-fit: contain" /></td>
+                    <td>
+                        <img src="@Url.Page("./Index", "Image", new { id = image.Id })" alt="@AdminSharedLocalizer["HomepageImagePreview"]" style="max-width: 180px; max-height: 100px; object-fit: contain" />
+                        @if (Model.UnavailableImageIds.Contains(image.Id))
+                        {
+                            <div class="text-danger small">@AdminSharedLocalizer["HomepageImageFileUnavailable"]</div>
+                        }
+                    </td>
                     <td><time datetime="@image.UploadedAtUtc.ToString("O")">@image.UploadedAtUtc.ToLocalTime().ToString("g")</time></td>
                     <td>@image.UploadedByName</td>
                     <td>
@@ -61,7 +71,7 @@ else
                         }
                     </td>
                     <td>
-                        @if (!image.IsCurrent)
+                        @if (!image.IsCurrent && !Model.UnavailableImageIds.Contains(image.Id))
                         {
                             <form method="post" asp-page-handler="Restore">
                                 <input type="hidden" name="id" value="@image.Id" />

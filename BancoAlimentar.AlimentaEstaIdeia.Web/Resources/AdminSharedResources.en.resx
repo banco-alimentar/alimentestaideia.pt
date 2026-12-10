@@ -511,6 +511,8 @@
   <data name="HomepageImageDescription" xml:space="preserve"><value>Upload a new image or restore any previous version. The current image changes immediately.</value></data>
   <data name="HomepageImageUploaded" xml:space="preserve"><value>The image was uploaded and is now in use.</value></data>
   <data name="HomepageImageRestored" xml:space="preserve"><value>The selected version is now in use.</value></data>
+  <data name="HomepageImageUnavailable" xml:space="preserve"><value>This image file is unavailable in storage and cannot be restored.</value></data>
+  <data name="HomepageImageFileUnavailable" xml:space="preserve"><value>Image file unavailable; the preview shows the default image.</value></data>
   <data name="HomepageImageUploadLabel" xml:space="preserve"><value>Choose image</value></data>
   <data name="HomepageImageUploadHelp" xml:space="preserve"><value>Accepted formats: PNG and JPEG. Optimized WebP versions are created at 480, 768, and 1200 px. Maximum size: 10 MB.</value></data>
   <data name="HomepageImageUploadButton" xml:space="preserve"><value>Upload image</value></data>
@@ -528,4 +530,21 @@
   <data name="CountdownSeconds" xml:space="preserve"><value>s</value></data>
   <data name="HomepageImageUploadInvalidSize" xml:space="preserve"><value>The image must be between 1 byte and 10 MB.</value></data>
   <data name="HomepageImageUploadInvalidType" xml:space="preserve"><value>Upload a valid PNG or JPEG image.</value></data>
+  <data name="AdminNotificationsTitle" xml:space="preserve"><value>Admin notifications</value></data>
+  <data name="AdminNotificationsUnreadCount" xml:space="preserve"><value>Unread notifications</value></data>
+  <data name="AdminNotificationsEmpty" xml:space="preserve"><value>No admin notifications.</value></data>
+  <data name="AdminNotificationSettingsTitle" xml:space="preserve"><value>Email settings</value></data>
+  <data name="Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Title" xml:space="preserve"><value>Title</value></data>
+  <data name="Pagination" xml:space="preserve"><value>Pagination</value></data>
+  <data name="AdminNotificationEmailAddress" xml:space="preserve"><value>Admin notification email</value></data>
+  <data name="AdminNotificationDuplicatePaymentEmail" xml:space="preserve"><value>Email for duplicate payments</value></data>
+  <data name="AdminNotificationServerErrorEmail" xml:space="preserve"><value>Email for internal server errors</value></data>
+  <data name="AdminNotificationRead" xml:space="preserve"><value>Read</value></data>
+  <data name="AdminNotificationUnread" xml:space="preserve"><value>Unread</value></data>
+  <data name="AdminNotificationMarkRead" xml:space="preserve"><value>Mark read</value></data>
+  <data name="AdminNotificationMarkUnread" xml:space="preserve"><value>Mark unread</value></data>
+  <data name="AdminNotificationTypeDuplicatePayment" xml:space="preserve"><value>Duplicate payment</value></data>
+  <data name="AdminNotificationTypeInternalServerError" xml:space="preserve"><value>Internal server error</value></data>
+  <data name="AdminNotificationSettingsSaved" xml:space="preserve"><value>Notification settings saved.</value></data>
 </root>

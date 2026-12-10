@@ -26,6 +26,7 @@ namespace BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests.IntegrationTests
     using Microsoft.Data.Sqlite;
     using Microsoft.EntityFrameworkCore;
     using Microsoft.Extensions.Configuration;
+    using Microsoft.Extensions.Hosting;
     using Microsoft.Extensions.Localization;
     using Microsoft.Extensions.Logging;
     using Moq;
@@ -151,6 +152,7 @@ namespace BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests.IntegrationTests
                     .Build();
                 var environment = new Mock<IWebHostEnvironment>();
                 environment.SetupGet(value => value.ContentRootPath).Returns(Path.GetTempPath());
+                environment.SetupGet(value => value.EnvironmentName).Returns(Environments.Development);
                 this.StorageLogger = new CapturingLogger<HomepageImageStorage>();
                 this.Storage = new HomepageImageStorage(environment.Object, configuration, this.StorageLogger);
             }
@@ -208,7 +210,9 @@ namespace BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests.IntegrationTests
                 var model = new IndexModel(
                     this.Context,
                     this.Storage,
-                    Mock.Of<IStringLocalizer<AdminSharedResources>>())
+                    Mock.Of<IStringLocalizer<AdminSharedResources>>(),
+                    Mock.Of<IWebHostEnvironment>(),
+                    Mock.Of<ILogger<IndexModel>>())
                 {
                     PageContext = pageContext,
                     TempData = Mock.Of<ITempDataDictionary>(),
