@@ -12,6 +12,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - **Options considered:** Reject and retry conflicting captures, overwrite the confirmed payment, or persist each verified capture while preserving the original confirmed payment and alerting administrators.
   - **Decision:** Persist successful duplicate provider payments without changing the canonical payment or paid donation status; acknowledge EasyPay after the payment save. Add tenant-scoped idempotent admin notifications, independent email toggles, and a final reminder eligibility check.
   - **Rollout:** Apply migration `20261209150000_AdminNotifications` before deploying the web and function packages. Admin notification emails default to disabled. Configure the recipient and enable each email type under `/Admin/Notifications` after deployment. No production donation data is changed by the migration.
+- Align [EasyPay payment tests](BancoAlimentar.AlimentaEstaIdeia.Repository.Tests/DonationRepositoryEdgeCaseTests.cs) and [relational payment tests](BancoAlimentar.AlimentaEstaIdeia.Repository.Tests/RelationalConcurrencyModelTests.cs) with the duplicate-capture behavior.
+  - **Context:** CI exposed an amount-mismatch test that reused a shared donation with a previously completed confirmed payment, plus a relational test that expected valid second captures to throw instead of being saved.
+  - **Options considered:** Revert duplicate-capture persistence or update the tests to isolate their payment state and assert the specified capture behavior.
+  - **Decision:** Keep duplicate captures durable and acknowledged, preserve the original confirmed payment, reset the mismatch test fixture, and verify callback retries do not create another payment.
+  - **Rollout:** No manual steps are required.
 - Restore zero retries for [subscription creation](BancoAlimentar.AlimentaEstaIdeia.Web/Pages/SubscriptionPayment.cshtml.cs).
   - **Context:** Easypay rejects `Retries = 3` for `1D` subscriptions with `frequency (1D) can have no retries`.
   - **Options considered:** Keep three retries for non-daily frequencies or restore zero retries for all subscription frequencies.

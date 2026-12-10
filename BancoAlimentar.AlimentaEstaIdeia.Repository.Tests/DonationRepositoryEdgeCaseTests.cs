@@ -122,6 +122,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository.Tests
         [Fact]
         public async Task CompleteEasyPayPayment_RejectsAmountMismatch()
         {
+            await this.fixture.CreateTestDonation(this.context);
             var donation = await this.context.Donations.FirstAsync(d => d.Id == this.fixture.DonationId);
             donation.PaymentStatus = PaymentStatus.WaitingPayment;
             await this.context.SaveChangesAsync();
