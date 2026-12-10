@@ -192,6 +192,18 @@
   <data name="EmailCodeInstructions" xml:space="preserve">
     <value>If an account exists with this address, we sent an access code to your email. Enter it below to sign in.</value>
   </data>
+  <data name="AdminEmailCodeTitle" xml:space="preserve">
+    <value>Confirm administration access</value>
+  </data>
+  <data name="AdminEmailCodeInstructions" xml:space="preserve">
+    <value>To continue to the administration area, confirm the code sent to your account email address.</value>
+  </data>
+  <data name="AdminEmailCodeVerify" xml:space="preserve">
+    <value>Confirm code</value>
+  </data>
+  <data name="AdminEmailCodeUnavailable" xml:space="preserve">
+    <value>We could not confirm access. Check that your account email address is confirmed.</value>
+  </data>
   <data name="EmailCodeLabel" xml:space="preserve">
     <value>Access code</value>
   </data>

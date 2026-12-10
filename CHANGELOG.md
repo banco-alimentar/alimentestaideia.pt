@@ -6,7 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Security
+- Require email verification before local-credential sessions enter the Admin area, and throttle sign-in attempts in [IdentityServiceCollectionExtensions.cs](BancoAlimentar.AlimentaEstaIdeia.Web/Extensions/IdentityServiceCollectionExtensions.cs), [Login.cshtml.cs](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Identity/Pages/Account/Login.cshtml.cs), and [PaymentServiceCollectionExtensions.cs](BancoAlimentar.AlimentaEstaIdeia.Web/Extensions/PaymentServiceCollectionExtensions.cs).
+  - **Context:** Admin and Manager accounts can sign in with a local password, and password failures were not counted toward Identity lockout.
+  - **Options considered:** Keep local password sign-in as the only gate, rely on authenticator MFA only when users enable it, or require a time-limited email challenge for local sessions and add account/IP throttles.
+  - **Decision:** External-provider and email-code sessions can enter Admin directly. Other privileged sessions must verify a code, valid for 10 minutes, before receiving an eight-hour Admin step-up claim. Identity locks accounts for five minutes after five failed password attempts; the app also applies per-IP limits to login and challenge requests.
+  - **Rollout:** No database migration is required. Existing authenticated Admin sessions will complete the email challenge the first time they request `/Admin`. The in-app IP limiter is process-local; configure a shared edge/WAF limit if the site runs multiple instances.
+
+### Changed
+- Update four Microsoft package versions in [Directory.Packages.props](Directory.Packages.props) from 10.0.16 to 11.0.1 following Dependabot PRs #977–#980 and #983.
+  - **Context:** The suggestions covered Microsoft.Data.Sqlite.Core, Microsoft.EntityFrameworkCore.Analyzers, Microsoft.EntityFrameworkCore.Tools, Microsoft.Extensions.Caching.SqlServer, Microsoft.Extensions.Configuration.Abstractions, and Microsoft.Extensions.Identity.Stores. The last two are used alongside the .NET 10 shared framework.
+  - **Options considered:** Apply all suggested versions, or keep framework-provided assemblies on the matching .NET 10 package line while updating the other packages.
+  - **Decision:** Apply 11.0.1 to the four packages that do not conflict with the .NET 10 shared framework. Keep Configuration.Abstractions and Identity.Stores at 10.0.16.
+  - **Rollout:** Restore and build the solution before deployment. No database migration is required.
+
 ### Fixed
+- Align [Microsoft.Extensions.Identity.Stores and Configuration.Abstractions](Directory.Packages.props) with the .NET 10 shared framework.
+  - **Context:** Central package versions at 11.0.1 conflicted with the ASP.NET Core 10 framework references. MSBuild reported MSB3277 for both assemblies, and Configuration.Abstractions also caused CS1705 in the Function project.
+  - **Options considered:** Suppress the warnings, upgrade the application to .NET 11, or use the .NET 10 package versions required by the current framework.
+  - **Decision:** Pin both packages to 10.0.16 to match the ASP.NET Core 10 dependencies and remove the cross-major assembly conflicts.
+  - **Rollout:** Restore and rebuild the solution. No deployment configuration changes are required.
 - Resolve NuGet restore failures by updating centrally managed .NET packages in [Directory.Packages.props](Directory.Packages.props).
   - **Context:** Restore treated NU1903 as an error because Microsoft.Bcl.Cryptography 10.0.15 is affected by GHSA-jhxf-6qff-p2jg. NU1109 also reported 10.0.16 dependency requirements for FileProviders, Hosting, logging, and supporting packages, while the central .NET package pins were 10.0.15.
   - **Options considered:** Suppress the advisory and downgrade warnings, or update the central package pins to patched versions that satisfy the .NET 10.0.16 dependency requirements.

@@ -363,6 +363,12 @@
   <data name="EmailLoginCodeBody" xml:space="preserve">
     <value>Usa este código para iniciar sesión: &lt;strong&gt;{0}&lt;/strong&gt;. El código caduca en 10 minutos.</value>
   </data>
+  <data name="AdminEmailCodeSubject" xml:space="preserve">
+    <value>Confirmación de acceso a la administración</value>
+  </data>
+  <data name="AdminEmailCodeBody" xml:space="preserve">
+    <value>Usa este código para confirmar el acceso a la administración: &lt;strong&gt;{0}&lt;/strong&gt;. El código caduca en 10 minutos.</value>
+  </data>
   <data name="SubscriptionBillingCycleStart" xml:space="preserve">
     <value>Inicio del ciclo de donación</value>
   </data>
