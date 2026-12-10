@@ -82,6 +82,17 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.TestHost
         }
 
         /// <summary>
+        /// Clears generic email tracking after test setup messages have been sent.
+        /// </summary>
+        public void ResetSendMailTracking()
+        {
+            this.SendMailCalls = 0;
+            this.LastBody = string.Empty;
+            this.LastSubject = string.Empty;
+            this.LastRecipient = string.Empty;
+        }
+
+        /// <summary>
         /// Records a multibanco reference email send.
         /// </summary>
         public void RecordMultibancoReferenceEmail()

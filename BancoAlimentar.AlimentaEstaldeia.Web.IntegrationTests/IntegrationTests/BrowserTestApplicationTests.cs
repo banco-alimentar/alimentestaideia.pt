@@ -182,6 +182,13 @@ namespace BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests.IntegrationTests
 
             using var response = await client.GetAsync(path);
 
+            if (account == "Admin" && path.StartsWith("/Admin/", StringComparison.Ordinal))
+            {
+                Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+                Assert.Contains("/Identity/Account/AdminEmailChallenge", response.Headers.Location?.OriginalString);
+                return;
+            }
+
             Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
             Assert.NotNull(response.Headers.Location);
             var redirect = new Uri(application.BaseAddress, response.Headers.Location);
@@ -190,11 +197,11 @@ namespace BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests.IntegrationTests
         }
 
         /// <summary>
-        /// A real super-admin cookie satisfies RoleArea on role management and restricted admin pages.
+        /// A real super-admin cookie satisfies RoleArea while the Admin area still requires email step-up.
         /// </summary>
         /// <returns>A task representing the operation.</returns>
         [Fact]
-        public async Task Get_SuperAdminRole_CanAccessRoleAreaPages()
+        public async Task Get_SuperAdminRole_AdminPagesRequireEmailChallenge()
         {
             await using var application = await BrowserTestApplication.StartAsync();
             string email = $"superadmin-{Guid.NewGuid():N}@example.test";
@@ -211,7 +218,8 @@ namespace BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests.IntegrationTests
             Assert.Equal(HttpStatusCode.OK, roles.StatusCode);
             Assert.Contains("SuperAdmin", await roles.Content.ReadAsStringAsync());
             using var settings = await client.GetAsync("/Admin/ReloadSettings");
-            Assert.Equal(HttpStatusCode.OK, settings.StatusCode);
+            Assert.Equal(HttpStatusCode.Redirect, settings.StatusCode);
+            Assert.Contains("/Identity/Account/AdminEmailChallenge", settings.Headers.Location?.OriginalString);
         }
 
         /// <summary>
@@ -423,11 +431,11 @@ namespace BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests.IntegrationTests
         }
 
         /// <summary>
-        /// Seeded administrators reach the real paid-only metrics page through Identity login.
+        /// A seeded administrator is redirected to email verification before opening the metrics page.
         /// </summary>
         /// <returns>A task representing the operation.</returns>
         [Fact]
-        public async Task Get_AdminReferralMetrics_ShowsPaidTotalsAndSeededImage()
+        public async Task Get_AdminReferralMetrics_RequiresEmailChallenge()
         {
             await using var application = await BrowserTestApplication.StartAsync();
             using var client = CreateClient(application);
@@ -438,30 +446,8 @@ namespace BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests.IntegrationTests
 
             using var response = await client.GetAsync("/Admin/Referrals");
 
-            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-            var document = await HtmlHelpers.GetDocumentAsync(response);
-            string code = application.Configuration["SeleniumTest:Local:ReferralMetricsCode"];
-            var row = Assert.Single(document.QuerySelectorAll("tbody tr"), item =>
-                item.QuerySelectorAll("a").Any(link => link.TextContent.Trim() == code));
-            var cells = row.QuerySelectorAll("td");
-            Assert.Equal("12", cells[4].TextContent.Trim());
-            Assert.Equal("6.00", cells[5].TextContent.Trim());
-            Assert.Equal("2", cells[6].TextContent.Trim());
-            Assert.Equal("25.00 €", cells[7].TextContent.Trim());
-            using var scope = application.Services.CreateScope();
-            var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            var donations = await context.Donations.AsNoTracking().Where(donation => donation.ReferralEntity.Code == code).ToListAsync();
-            DateTime lastPaid = donations.Where(donation => donation.PaymentStatus == PaymentStatus.Payed).Max(donation => donation.DonationDate);
-            DateTime lastPending = donations.Where(donation => donation.PaymentStatus != PaymentStatus.Payed).Max(donation => donation.DonationDate);
-            var culture = CultureInfo.GetCultureInfo("en-US");
-            Assert.Equal(lastPaid.ToString("g", culture), cells[8].TextContent.Trim());
-            Assert.NotEqual(lastPending.ToString("g", culture), cells[8].TextContent.Trim());
-            var image = Assert.IsAssignableFrom<IHtmlImageElement>(cells[0].QuerySelector("img"));
-            var imageUri = new Uri(application.BaseAddress, image.GetAttribute("src"));
-            Assert.Equal(application.BaseAddress.Authority, imageUri.Authority);
-            using var imageResponse = await client.GetAsync(imageUri);
-            Assert.Equal(HttpStatusCode.OK, imageResponse.StatusCode);
-            Assert.StartsWith("image/", imageResponse.Content.Headers.ContentType?.MediaType);
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            Assert.Contains("/Identity/Account/AdminEmailChallenge", response.Headers.Location?.OriginalString);
         }
 
         /// <summary>
