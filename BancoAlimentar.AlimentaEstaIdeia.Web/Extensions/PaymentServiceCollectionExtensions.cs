@@ -10,16 +10,19 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Extensions
     using System.Net;
     using System.Threading.RateLimiting;
     using BancoAlimentar.AlimentaEstaIdeia.Sas.Core.Services;
+    using BancoAlimentar.AlimentaEstaIdeia.Web;
     using BancoAlimentar.AlimentaEstaIdeia.Web.Pages;
     using BancoAlimentar.AlimentaEstaIdeia.Web.Pages.Tenants;
     using BancoAlimentar.AlimentaEstaIdeia.Web.Services;
     using BancoAlimentar.AlimentaEstaIdeia.Web.Services.EasyPay;
     using BancoAlimentar.AlimentaEstaIdeia.Web.Services.Invoices;
     using Microsoft.AspNetCore.Builder;
+    using Microsoft.AspNetCore.Diagnostics;
     using Microsoft.AspNetCore.Http;
     using Microsoft.AspNetCore.RateLimiting;
     using Microsoft.Extensions.Configuration;
     using Microsoft.Extensions.DependencyInjection;
+    using Microsoft.Extensions.Localization;
 
     /// <summary>
     /// Registers payment, invoice, and mail services.
@@ -50,6 +53,22 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Extensions
             services.AddRateLimiter(rateLimiterOptions =>
             {
                 rateLimiterOptions.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+                rateLimiterOptions.OnRejected = async (context, cancellationToken) =>
+                {
+                    HttpContext httpContext = context.HttpContext;
+                    IStatusCodePagesFeature statusCodePages = httpContext.Features.Get<IStatusCodePagesFeature>();
+                    if (statusCodePages != null)
+                    {
+                        statusCodePages.Enabled = false;
+                    }
+
+                    httpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                    httpContext.Response.ContentType = "text/plain; charset=utf-8";
+                    httpContext.Response.Headers.CacheControl = "no-store";
+                    IStringLocalizer<IdentitySharedResources> localizer = httpContext.RequestServices
+                        .GetRequiredService<IStringLocalizer<IdentitySharedResources>>();
+                    await httpContext.Response.WriteAsync(localizer["TooManyRequests"].Value, cancellationToken);
+                };
                 rateLimiterOptions.AddFixedWindowLimiter(
                     "invoice-download",
                     options =>
@@ -60,15 +79,17 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Extensions
                     });
                 rateLimiterOptions.AddPolicy(
                     "identity-login",
-                    context => RateLimitPartition.GetFixedWindowLimiter(
-                        GetClientIpAddress(context.Connection.RemoteIpAddress),
-                        _ => new FixedWindowRateLimiterOptions
-                        {
-                            AutoReplenishment = true,
-                            PermitLimit = 12,
-                            QueueLimit = 0,
-                            Window = TimeSpan.FromMinutes(5),
-                        }));
+                    context => HttpMethods.IsPost(context.Request.Method)
+                        ? RateLimitPartition.GetFixedWindowLimiter(
+                            GetClientIpAddress(context.Connection.RemoteIpAddress),
+                            _ => new FixedWindowRateLimiterOptions
+                            {
+                                AutoReplenishment = true,
+                                PermitLimit = 12,
+                                QueueLimit = 0,
+                                Window = TimeSpan.FromMinutes(5),
+                            })
+                        : RateLimitPartition.GetNoLimiter("identity-login-page"));
                 rateLimiterOptions.AddPolicy(
                     "admin-email-challenge",
                     context => RateLimitPartition.GetFixedWindowLimiter(

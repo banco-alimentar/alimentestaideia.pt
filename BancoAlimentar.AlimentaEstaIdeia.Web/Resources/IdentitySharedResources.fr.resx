@@ -398,4 +398,5 @@
   <data name="NotPayed" xml:space="preserve"><value>Non payé</value></data>
   <data name="WaitingPayment" xml:space="preserve"><value>En attente de paiement</value></data>
   <data name="ErrorPayment" xml:space="preserve"><value>Erreur de paiement</value></data>
+  <data name="TooManyRequests" xml:space="preserve"><value>Trop de requêtes. Veuillez patienter un moment avant de réessayer.</value></data>
 </root>
