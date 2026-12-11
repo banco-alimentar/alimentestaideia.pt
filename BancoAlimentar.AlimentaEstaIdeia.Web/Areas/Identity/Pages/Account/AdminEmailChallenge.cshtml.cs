@@ -46,7 +46,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Identity.Pages.Account
         private readonly SignInManager<WebUser> signInManager;
         private readonly IEmailSender emailSender;
         private readonly IHtmlLocalizer<IdentitySharedResources> identityLocalizer;
-        private readonly IHtmlLocalizer<LoginModel> pageLocalizer;
+        private readonly IHtmlLocalizer pageLocalizer;
         private readonly ILogger<AdminEmailChallengeModel> logger;
 
         /// <summary>
@@ -56,21 +56,23 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Identity.Pages.Account
         /// <param name="signInManager">The sign-in manager.</param>
         /// <param name="emailSender">The email sender.</param>
         /// <param name="identityLocalizer">Shared identity resources.</param>
-        /// <param name="pageLocalizer">Login page resources.</param>
+        /// <param name="htmlLocalizerFactory">The HTML localizer factory.</param>
         /// <param name="logger">The logger.</param>
         public AdminEmailChallengeModel(
             UserManager<WebUser> userManager,
             SignInManager<WebUser> signInManager,
             IEmailSender emailSender,
             IHtmlLocalizer<IdentitySharedResources> identityLocalizer,
-            IHtmlLocalizer<LoginModel> pageLocalizer,
+            IHtmlLocalizerFactory htmlLocalizerFactory,
             ILogger<AdminEmailChallengeModel> logger)
         {
             this.userManager = userManager;
             this.signInManager = signInManager;
             this.emailSender = emailSender;
             this.identityLocalizer = identityLocalizer;
-            this.pageLocalizer = pageLocalizer;
+            this.pageLocalizer = htmlLocalizerFactory.Create(
+                "BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Identity.Pages.Account.AdminEmailChallenge",
+                typeof(AdminEmailChallengeModel).Assembly.GetName().Name);
             this.logger = logger;
         }
 
