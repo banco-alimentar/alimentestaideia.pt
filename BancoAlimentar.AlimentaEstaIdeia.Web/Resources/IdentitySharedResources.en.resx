@@ -461,4 +461,5 @@
   <data name="NotPayed" xml:space="preserve"><value>Not paid</value></data>
   <data name="WaitingPayment" xml:space="preserve"><value>Awaiting payment</value></data>
   <data name="ErrorPayment" xml:space="preserve"><value>Payment error</value></data>
+  <data name="TooManyRequests" xml:space="preserve"><value>Too many requests. Please wait a moment before trying again.</value></data>
 </root>

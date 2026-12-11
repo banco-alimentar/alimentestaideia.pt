@@ -21,6 +21,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - **Rollout:** Restore and build the solution before deployment. No database migration is required.
 
 ### Fixed
+- Return a localized HTTP 429 response when [rate limits](BancoAlimentar.AlimentaEstaIdeia.Web/Extensions/PaymentServiceCollectionExtensions.cs) reject a request, using the [shared Identity resources](BancoAlimentar.AlimentaEstaIdeia.Web/Resources/IdentitySharedResources.resx), and keep login page views outside the sign-in submission limit.
+  - **Context:** The login limiter counted page views and form submissions together. When it rejected a request with HTTP 429, the global status-page handler re-executed `/NotFound`, which changed the response to HTTP 404.
+  - **Options considered:** Remove the rate limit, keep limiting page views and show the generic not-found page, or preserve the limit for POST submissions and return a localized rate-limit message.
+  - **Decision:** Keep the per-IP limit for login POSTs, allow non-POST page views, and disable status-page rewriting for limiter rejections so clients receive HTTP 429 with a localized message.
+  - **Rollout:** Deploy the web package. No database or Azure configuration changes are required.
+- Resolve the Admin email challenge text from its page resources in [AdminEmailChallenge.cshtml](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Identity/Pages/Account/AdminEmailChallenge.cshtml) and [AdminEmailChallenge resources](BancoAlimentar.AlimentaEstaIdeia.Web/Resources/Areas/Identity/Pages/Account/AdminEmailChallenge.en.resx).
+  - **Context:** The challenge rendered resource keys because its `IViewLocalizer` looked for page-specific resources while the strings existed only in the Login page resources.
+  - **Options considered:** Inject the Login page localizer into the challenge view, or add resources for the challenge page and use that resource set in both the view and page model.
+  - **Decision:** Add page-specific resources for the supported languages and resolve page-model messages through the same resource base.
+  - **Rollout:** No configuration or database changes are required. Deploy the web package with the new resources.
 - Align [Microsoft.Extensions.Identity.Stores and Configuration.Abstractions](Directory.Packages.props) with the .NET 10 shared framework.
   - **Context:** Central package versions at 11.0.1 conflicted with the ASP.NET Core 10 framework references. MSBuild reported MSB3277 for both assemblies, and Configuration.Abstractions also caused CS1705 in the Function project.
   - **Options considered:** Suppress the warnings, upgrade the application to .NET 11, or use the .NET 10 package versions required by the current framework.

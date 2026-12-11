@@ -9,6 +9,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Identity.Pages.Account
     using System;
     using System.Globalization;
     using System.Linq;
+    using System.Net.Mail;
     using System.Security.Claims;
     using System.Security.Cryptography;
     using System.Text;
@@ -45,7 +46,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Identity.Pages.Account
         private readonly SignInManager<WebUser> signInManager;
         private readonly IEmailSender emailSender;
         private readonly IHtmlLocalizer<IdentitySharedResources> identityLocalizer;
-        private readonly IHtmlLocalizer<LoginModel> pageLocalizer;
+        private readonly IHtmlLocalizer pageLocalizer;
         private readonly ILogger<AdminEmailChallengeModel> logger;
 
         /// <summary>
@@ -55,21 +56,23 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Identity.Pages.Account
         /// <param name="signInManager">The sign-in manager.</param>
         /// <param name="emailSender">The email sender.</param>
         /// <param name="identityLocalizer">Shared identity resources.</param>
-        /// <param name="pageLocalizer">Login page resources.</param>
+        /// <param name="htmlLocalizerFactory">The HTML localizer factory.</param>
         /// <param name="logger">The logger.</param>
         public AdminEmailChallengeModel(
             UserManager<WebUser> userManager,
             SignInManager<WebUser> signInManager,
             IEmailSender emailSender,
             IHtmlLocalizer<IdentitySharedResources> identityLocalizer,
-            IHtmlLocalizer<LoginModel> pageLocalizer,
+            IHtmlLocalizerFactory htmlLocalizerFactory,
             ILogger<AdminEmailChallengeModel> logger)
         {
             this.userManager = userManager;
             this.signInManager = signInManager;
             this.emailSender = emailSender;
             this.identityLocalizer = identityLocalizer;
-            this.pageLocalizer = pageLocalizer;
+            this.pageLocalizer = htmlLocalizerFactory.Create(
+                "BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Identity.Pages.Account.AdminEmailChallenge",
+                typeof(AdminEmailChallengeModel).Assembly.GetName().Name);
             this.logger = logger;
         }
 
@@ -157,7 +160,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Identity.Pages.Account
                     string.Format(CultureInfo.CurrentCulture, identityLocalizer["AdminEmailCodeBody"].Value, code));
                 CodeSent = true;
             }
-            catch (Exception exception)
+            catch (SmtpException exception)
             {
                 HttpContext.Session.Remove(SessionKey);
                 logger.LogError(exception, "Failed to send the Admin email challenge code.");

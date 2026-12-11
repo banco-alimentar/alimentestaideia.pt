@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">text/microsoft-resx</resheader>
+  <resheader name="version">2.0</resheader>
+  <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</resheader>
+  <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</resheader>
+  <data name="AdminEmailCodeTitle" xml:space="preserve"><value>Confirmar acesso à administração</value></data>
+  <data name="AdminEmailCodeInstructions" xml:space="preserve"><value>Para continuar para a administração, confirme o código enviado para o endereço de email da sua conta.</value></data>
+  <data name="AdminEmailCodeVerify" xml:space="preserve"><value>Confirmar código</value></data>
+  <data name="AdminEmailCodeUnavailable" xml:space="preserve"><value>Não é possível confirmar o acesso. Verifique se o endereço de email da sua conta está confirmado.</value></data>
+  <data name="EmailCodeLabel" xml:space="preserve"><value>Código de acesso</value></data>
+  <data name="SendEmailCode" xml:space="preserve"><value>Enviar código por email</value></data>
+  <data name="EmailCodeInvalid" xml:space="preserve"><value>O código de acesso é inválido.</value></data>
+  <data name="EmailCodeExpired" xml:space="preserve"><value>O código de acesso expirou. Solicite um novo código.</value></data>
+  <data name="EmailCodeTooManyAttempts" xml:space="preserve"><value>Foram excedidas as tentativas permitidas. Solicite um novo código.</value></data>
+  <data name="EmailCodeResendTooSoon" xml:space="preserve"><value>Já foi enviado um código recentemente. Aguarde antes de pedir outro.</value></data>
+  <data name="EmailCodeSendFailed" xml:space="preserve"><value>Não foi possível enviar o código por email. Tente novamente mais tarde.</value></data>
+</root>
