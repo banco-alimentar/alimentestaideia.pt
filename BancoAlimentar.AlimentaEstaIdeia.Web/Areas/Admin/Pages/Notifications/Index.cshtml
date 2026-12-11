@@ -76,9 +76,8 @@ else
                 </td>
                 <td>@AdminSharedLocalizer[notification.IsRead ? "AdminNotificationRead" : "AdminNotificationUnread"]</td>
                 <td>
-                    <form method="post" asp-page-handler="ReadState" class="d-inline">
+                    <form method="post" asp-page-handler="@(notification.IsRead ? "MarkUnread" : "MarkRead")" class="d-inline">
                         <input type="hidden" name="id" value="@notification.Id" />
-                        <input type="hidden" name="isRead" value="@(!notification.IsRead)" />
                         <input type="hidden" name="pageIndex" value="@Model.PageIndex" />
                         <button class="btn btn-sm btn-outline-primary" type="submit">@AdminSharedLocalizer[notification.IsRead ? "AdminNotificationMarkUnread" : "AdminNotificationMarkRead"]</button>
                     </form>
