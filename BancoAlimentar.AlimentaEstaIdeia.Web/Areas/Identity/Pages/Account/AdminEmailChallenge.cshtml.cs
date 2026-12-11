@@ -9,6 +9,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Identity.Pages.Account
     using System;
     using System.Globalization;
     using System.Linq;
+    using System.Net.Mail;
     using System.Security.Claims;
     using System.Security.Cryptography;
     using System.Text;
@@ -157,7 +158,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Identity.Pages.Account
                     string.Format(CultureInfo.CurrentCulture, identityLocalizer["AdminEmailCodeBody"].Value, code));
                 CodeSent = true;
             }
-            catch (Exception exception)
+            catch (SmtpException exception)
             {
                 HttpContext.Session.Remove(SessionKey);
                 logger.LogError(exception, "Failed to send the Admin email challenge code.");
