@@ -896,7 +896,8 @@ new Chart(document.getElementById('productChart'), {{
                 body.ToString(),
                 script,
                 snapshot.GeneratedAtUtc,
-                showFoodBankFilter: true);
+                showFoodBankFilter: true,
+                foodBankFilterOptions: snapshot.Filters?.All?.FoodBanks ?? snapshot.FoodBanks);
         }
 
         private static string BuildPaymentsPage(DonationReportSnapshot snapshot, string siteTitle)
@@ -1257,7 +1258,7 @@ new Chart(document.getElementById('userRegistrationCountChart'), {{
             return insights.ToString();
         }
 
-        private static string WrapPage(string siteTitle, string activePage, string pageTitle, string bodyHtml, string pageScript, DateTime generatedAtUtc, bool showCampaignFilter = true, bool showPeriodoOficialFilter = true, bool showFoodBankFilter = false, string filterJson = null)
+        private static string WrapPage(string siteTitle, string activePage, string pageTitle, string bodyHtml, string pageScript, DateTime generatedAtUtc, bool showCampaignFilter = true, bool showPeriodoOficialFilter = true, bool showFoodBankFilter = false, string filterJson = null, IList<DonationReportFoodBankRow> foodBankFilterOptions = null)
         {
             StringBuilder html = new StringBuilder();
             html.AppendLine("<!DOCTYPE html>");
@@ -1306,7 +1307,18 @@ new Chart(document.getElementById('userRegistrationCountChart'), {{
                 if (showFoodBankFilter)
                 {
                     html.AppendLine("<label for=\"foodBankFilter\">Banco alimentar</label>");
-                    html.AppendLine("<select id=\"foodBankFilter\" aria-label=\"Filtrar por banco alimentar\"></select>");
+                    html.AppendLine("<select id=\"foodBankFilter\" aria-label=\"Filtrar por banco alimentar\">");
+                    html.AppendLine("<option value=\"__all__\" selected>Todos os bancos alimentares</option>");
+                    foreach (DonationReportFoodBankRow foodBank in foodBankFilterOptions ?? new List<DonationReportFoodBankRow>())
+                    {
+                        html.Append("<option value=\"")
+                            .Append(foodBank.FoodBankId.ToString(CultureInfo.InvariantCulture))
+                            .Append("\">")
+                            .Append(WebUtility.HtmlEncode(foodBank.FoodBankName))
+                            .AppendLine("</option>");
+                    }
+
+                    html.AppendLine("</select>");
                 }
 
                 html.AppendLine("</div>");
@@ -1323,7 +1335,8 @@ new Chart(document.getElementById('userRegistrationCountChart'), {{
             html.AppendLine(EscapeJsonForHtmlScript(filterJson ?? embeddedFilterJson));
             html.AppendLine("</script>");
             html.AppendLine(pageScript);
-            html.AppendLine("<script src=\"report-filters.js\"></script>");
+            html.AppendLine(
+                $"<script src=\"report-filters.js?v={generatedAtUtc.Ticks.ToString(CultureInfo.InvariantCulture)}\"></script>");
             html.AppendLine("</body></html>");
             return html.ToString();
         }
