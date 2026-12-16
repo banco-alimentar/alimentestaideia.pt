@@ -866,7 +866,11 @@ new Chart(document.getElementById('donorsChart'), {{
             string quantities = JsonSerializer.Serialize(top.Select(p => p.Quantity), JsonOptions);
 
             StringBuilder body = new StringBuilder();
-            body.AppendLine("<section class=\"card\"><h1>Por produto doado</h1><p id=\"productIntro\">Unidades e valor de catálogo das doações concretizadas.</p></section>");
+            body.AppendLine(
+                "<section class=\"card\"><h1>Por produto doado</h1>"
+                + "<p id=\"productIntro\">Produtos doados (doações confirmadas).</p>"
+                + "<p id=\"productFilterSummary\">Campanha: Todas as campanhas · "
+                + "Banco alimentar: Todos os bancos alimentares · Período: Todas as doações</p></section>");
             body.AppendLine("<section class=\"card chart-card\"><canvas id=\"productChart\"></canvas></section>");
             body.AppendLine("<section class=\"card\"><table><thead><tr><th>Produto</th><th>Unidade</th><th>Quantidade</th><th>Valor (€)</th><th>Quota</th></tr></thead><tbody id=\"productTableBody\">");
             foreach (DonationReportProductRow row in snapshot.Products)
@@ -885,7 +889,14 @@ new Chart(document.getElementById('productChart'), {{
 }});
 </script>";
 
-            return WrapPage(siteTitle, "products.html", "Produtos", body.ToString(), script, snapshot.GeneratedAtUtc);
+            return WrapPage(
+                siteTitle,
+                "products.html",
+                "Produtos",
+                body.ToString(),
+                script,
+                snapshot.GeneratedAtUtc,
+                showFoodBankFilter: true);
         }
 
         private static string BuildPaymentsPage(DonationReportSnapshot snapshot, string siteTitle)

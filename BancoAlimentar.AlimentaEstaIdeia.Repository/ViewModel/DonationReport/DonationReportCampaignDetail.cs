@@ -50,6 +50,12 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository.ViewModel.DonationReport
         public IList<DonationReportProductRow> Products { get; set; } = new List<DonationReportProductRow>();
 
         /// <summary>
+        /// Gets or sets per food bank product metrics.
+        /// </summary>
+        public IList<DonationReportFoodBankProductDetail> FoodBankProducts { get; set; } =
+            new List<DonationReportFoodBankProductDetail>();
+
+        /// <summary>
         /// Gets or sets per payment method metrics.
         /// </summary>
         public IList<DonationReportPaymentRow> Payments { get; set; } = new List<DonationReportPaymentRow>();

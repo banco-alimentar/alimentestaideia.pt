@@ -699,16 +699,74 @@
     );
   }
 
+  function syncProductsFoodBankFilterOptions() {
+    const select = document.getElementById('foodBankFilter');
+    const foodBanks = payload?.all?.foodBanks || [];
+    if (!select) {
+      return getFoodBankKey();
+    }
+
+    const optionKeys = foodBanks.map((bank) => String(bank.foodBankId));
+    let currentKey = getFoodBankKey();
+
+    select.innerHTML = '';
+    const allOption = document.createElement('option');
+    allOption.value = FOOD_BANK_ALL;
+    allOption.textContent = 'Todos os bancos alimentares';
+    select.appendChild(allOption);
+    foodBanks.forEach((bank) => {
+      const element = document.createElement('option');
+      element.value = String(bank.foodBankId);
+      element.textContent = bank.foodBankName;
+      select.appendChild(element);
+    });
+
+    if (currentKey !== FOOD_BANK_ALL && !optionKeys.includes(currentKey)) {
+      currentKey = FOOD_BANK_ALL;
+      const url = new URL(window.location.href);
+      url.searchParams.delete('foodBank');
+      window.history.replaceState({}, '', url.pathname + url.search);
+    }
+
+    select.value = currentKey;
+    return currentKey;
+  }
+
   function updateProductsPage(detail, key) {
     const intro = document.getElementById('productIntro');
     if (intro) {
-      intro.textContent =
-        key === ALL
-          ? 'Produtos doados (doações confirmadas).'
-          : 'Produtos doados na campanha ' + detail.campaignName + '.';
+      intro.textContent = 'Produtos doados (doações confirmadas).';
     }
 
-    const rows = detail.products || [];
+    const foodBankKey = syncProductsFoodBankFilterOptions();
+    const foodBank = (payload?.all?.foodBanks || []).find(
+      (row) => String(row.foodBankId) === foodBankKey,
+    );
+    const summary = document.getElementById('productFilterSummary');
+    if (summary) {
+      const campaignName = key === ALL ? 'Todas as campanhas' : detail.campaignName;
+      const foodBankName = foodBankKey === FOOD_BANK_ALL
+        ? 'Todos os bancos alimentares'
+        : (foodBank?.foodBankName || 'Banco alimentar selecionado');
+      const periodoKey = getPeriodoOficialKey();
+      const periodoName = periodoKey === 'true'
+        ? 'Período oficial'
+        : periodoKey === 'false'
+          ? 'Fora do período oficial'
+          : 'Todas as doações';
+      summary.textContent =
+        'Campanha: ' + campaignName +
+        ' · Banco alimentar: ' + foodBankName +
+        ' · Período: ' + periodoName;
+    }
+
+    let rows = detail.products || [];
+    if (foodBankKey !== FOOD_BANK_ALL) {
+      const selectedFoodBank = (detail.foodBankProducts || []).find(
+        (row) => String(row.foodBankId) === foodBankKey,
+      );
+      rows = selectedFoodBank?.products || [];
+    }
     const top = rows.slice(0, 15);
     renderProductTable(rows);
     updateSingleDatasetChart(
