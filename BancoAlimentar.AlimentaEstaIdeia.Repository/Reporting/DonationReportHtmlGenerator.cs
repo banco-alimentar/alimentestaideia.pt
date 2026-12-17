@@ -866,7 +866,11 @@ new Chart(document.getElementById('donorsChart'), {{
             string quantities = JsonSerializer.Serialize(top.Select(p => p.Quantity), JsonOptions);
 
             StringBuilder body = new StringBuilder();
-            body.AppendLine("<section class=\"card\"><h1>Por produto doado</h1><p id=\"productIntro\">Unidades e valor de catálogo das doações concretizadas.</p></section>");
+            body.AppendLine(
+                "<section class=\"card\"><h1>Por produto doado</h1>"
+                + "<p id=\"productIntro\">Produtos doados (doações confirmadas).</p>"
+                + "<p id=\"productFilterSummary\">Campanha: Todas as campanhas · "
+                + "Banco alimentar: Todos os bancos alimentares · Período: Todas as doações</p></section>");
             body.AppendLine("<section class=\"card chart-card\"><canvas id=\"productChart\"></canvas></section>");
             body.AppendLine("<section class=\"card\"><table><thead><tr><th>Produto</th><th>Unidade</th><th>Quantidade</th><th>Valor (€)</th><th>Quota</th></tr></thead><tbody id=\"productTableBody\">");
             foreach (DonationReportProductRow row in snapshot.Products)
@@ -885,7 +889,15 @@ new Chart(document.getElementById('productChart'), {{
 }});
 </script>";
 
-            return WrapPage(siteTitle, "products.html", "Produtos", body.ToString(), script, snapshot.GeneratedAtUtc);
+            return WrapPage(
+                siteTitle,
+                "products.html",
+                "Produtos",
+                body.ToString(),
+                script,
+                snapshot.GeneratedAtUtc,
+                showFoodBankFilter: true,
+                foodBankFilterOptions: snapshot.Filters?.All?.FoodBanks ?? snapshot.FoodBanks);
         }
 
         private static string BuildPaymentsPage(DonationReportSnapshot snapshot, string siteTitle)
@@ -1246,7 +1258,7 @@ new Chart(document.getElementById('userRegistrationCountChart'), {{
             return insights.ToString();
         }
 
-        private static string WrapPage(string siteTitle, string activePage, string pageTitle, string bodyHtml, string pageScript, DateTime generatedAtUtc, bool showCampaignFilter = true, bool showPeriodoOficialFilter = true, bool showFoodBankFilter = false, string filterJson = null)
+        private static string WrapPage(string siteTitle, string activePage, string pageTitle, string bodyHtml, string pageScript, DateTime generatedAtUtc, bool showCampaignFilter = true, bool showPeriodoOficialFilter = true, bool showFoodBankFilter = false, string filterJson = null, IList<DonationReportFoodBankRow> foodBankFilterOptions = null)
         {
             StringBuilder html = new StringBuilder();
             html.AppendLine("<!DOCTYPE html>");
@@ -1295,7 +1307,18 @@ new Chart(document.getElementById('userRegistrationCountChart'), {{
                 if (showFoodBankFilter)
                 {
                     html.AppendLine("<label for=\"foodBankFilter\">Banco alimentar</label>");
-                    html.AppendLine("<select id=\"foodBankFilter\" aria-label=\"Filtrar por banco alimentar\"></select>");
+                    html.AppendLine("<select id=\"foodBankFilter\" aria-label=\"Filtrar por banco alimentar\">");
+                    html.AppendLine("<option value=\"__all__\" selected>Todos os bancos alimentares</option>");
+                    foreach (DonationReportFoodBankRow foodBank in foodBankFilterOptions ?? new List<DonationReportFoodBankRow>())
+                    {
+                        html.Append("<option value=\"")
+                            .Append(foodBank.FoodBankId.ToString(CultureInfo.InvariantCulture))
+                            .Append("\">")
+                            .Append(WebUtility.HtmlEncode(foodBank.FoodBankName))
+                            .AppendLine("</option>");
+                    }
+
+                    html.AppendLine("</select>");
                 }
 
                 html.AppendLine("</div>");
@@ -1312,7 +1335,8 @@ new Chart(document.getElementById('userRegistrationCountChart'), {{
             html.AppendLine(EscapeJsonForHtmlScript(filterJson ?? embeddedFilterJson));
             html.AppendLine("</script>");
             html.AppendLine(pageScript);
-            html.AppendLine("<script src=\"report-filters.js\"></script>");
+            html.AppendLine(
+                $"<script src=\"report-filters.js?v={generatedAtUtc.Ticks.ToString(CultureInfo.InvariantCulture)}\"></script>");
             html.AppendLine("</body></html>");
             return html.ToString();
         }

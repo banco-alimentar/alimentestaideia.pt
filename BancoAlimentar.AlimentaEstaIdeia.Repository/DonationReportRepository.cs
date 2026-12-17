@@ -85,6 +85,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository
                     CampaignName = i.Donation.Campaign != null
                         ? i.Donation.Campaign.Number
                         : i.Donation.CampaignName ?? "(sem campanha)",
+                    FoodBankId = i.Donation.FoodBank != null ? i.Donation.FoodBank.Id : 0,
                     FoodBankName = i.Donation.FoodBank != null ? i.Donation.FoodBank.Name : "(não atribuído)",
                     ProductName = i.ProductCatalogue.Name,
                     UnitOfMeasure = i.ProductCatalogue.UnitOfMeasure,
@@ -593,6 +594,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository
                 DailyTrend = this.BuildDailyTrend(campaignDonations),
                 FoodBanks = this.BuildFoodBankRows(campaignDonations, campaignItems, totalPaid),
                 Products = this.BuildProductRows(campaignItems),
+                FoodBankProducts = this.BuildFoodBankProductDetails(campaignItems),
                 Payments = this.BuildPaymentRows(campaignDonations),
                 PaymentStatuses = this.BuildStatusRows(campaignDonations),
                 TemporalAnalysis = this.BuildTemporalAnalysis(campaignDonations),
@@ -912,7 +914,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository
                 FoodBankId = d.FoodBank?.Id ?? 0,
                 FoodBankName = d.FoodBank?.Name ?? "(não atribuído)",
                 ConfirmedPayment = d.ConfirmedPayment,
-                PeriodoOficial = d.PeriodoOficial,
+                PeriodoOficial = DonationPeriodoOficial.IsWithinOfficialPeriod(d.DonationDate, d.Campaign),
                 UserId = d.User?.Id,
                 UserEmail = d.User?.Email,
             };
@@ -1118,6 +1120,21 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository
                     SharePercent = totalUnits == 0 ? 0 : (g.Sum(i => (long)i.Quantity) * 100.0) / totalUnits,
                 })
                 .OrderByDescending(r => r.Quantity)
+                .ToList();
+        }
+
+        private IList<DonationReportFoodBankProductDetail> BuildFoodBankProductDetails(List<DonationItemProjection> items)
+        {
+            return items
+                .GroupBy(item => new { item.FoodBankId, item.FoodBankName })
+                .Select(group => new DonationReportFoodBankProductDetail
+                {
+                    FoodBankId = group.Key.FoodBankId,
+                    FoodBankName = group.Key.FoodBankName,
+                    Products = this.BuildProductRows(group.ToList()),
+                })
+                .OrderBy(detail => detail.FoodBankId == 0 ? 1 : 0)
+                .ThenBy(detail => detail.FoodBankName, StringComparer.OrdinalIgnoreCase)
                 .ToList();
         }
 
@@ -1501,19 +1518,19 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository
         {
             return campaignGroups
                 .OrderBy(this.GetCampaignSortRank)
-                .ThenBy(this.GetCampaignSortStart)
+                .ThenByDescending(this.GetCampaignSortStart)
                 .ThenBy(g => this.ResolveGroupDisplayName(g), StringComparer.Ordinal)
                 .ToList();
         }
 
         private int GetCampaignSortRank(IGrouping<int?, DonationProjection> group)
         {
-            if (!group.Key.HasValue)
+            if (group.FirstOrDefault()?.IsDefaultCampaign == true)
             {
                 return 2;
             }
 
-            return group.FirstOrDefault()?.IsDefaultCampaign == true ? 0 : 1;
+            return group.Key.HasValue ? 0 : 1;
         }
 
         private DateTime GetCampaignSortStart(IGrouping<int?, DonationProjection> group)
@@ -1561,6 +1578,8 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository
             public int? CampaignId { get; set; }
 
             public string CampaignName { get; set; }
+
+            public int FoodBankId { get; set; }
 
             public string FoodBankName { get; set; }
 

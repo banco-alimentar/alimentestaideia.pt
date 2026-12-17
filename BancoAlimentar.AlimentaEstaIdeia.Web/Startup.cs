@@ -337,6 +337,15 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web
                 OnPrepareResponse = responseContext =>
                 {
                     _ = responseContext.Context.GetTenant();
+                    if (responseContext.Context.Request.Path.StartsWithSegments(
+                        "/report",
+                        StringComparison.OrdinalIgnoreCase))
+                    {
+                        responseContext.Context.Response.Headers["Cache-Control"] =
+                            "private, no-cache, max-age=0, must-revalidate";
+                        return;
+                    }
+
                     bool hasVersionedUrl = responseContext.Context.Request.Query.ContainsKey("v");
                     responseContext.Context.Response.Headers["Cache-Control"] = hasVersionedUrl
                         ? "private, max-age=31536000, immutable"

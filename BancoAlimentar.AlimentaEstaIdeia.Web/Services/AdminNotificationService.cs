@@ -10,10 +10,13 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services
     using System.ComponentModel.DataAnnotations;
     using System.Linq;
     using System.Net;
+    using System.Reflection;
     using System.Threading.Tasks;
     using BancoAlimentar.AlimentaEstaIdeia.Model;
     using BancoAlimentar.AlimentaEstaIdeia.Web.Extensions;
     using Microsoft.ApplicationInsights;
+    using Microsoft.AspNetCore.Hosting;
+    using Microsoft.AspNetCore.Http;
     using Microsoft.EntityFrameworkCore;
     using Microsoft.Extensions.Configuration;
 
@@ -27,22 +30,30 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services
         private readonly IMail mail;
         private readonly IConfiguration configuration;
         private readonly TelemetryClient telemetryClient;
+        private readonly IHttpContextAccessor httpContextAccessor;
+        private readonly IWebHostEnvironment webHostEnvironment;
 
         /// <summary>Initializes a new instance of the <see cref="AdminNotificationService"/> class.</summary>
         /// <param name="context">Tenant application database context.</param>
         /// <param name="mail">Email sender.</param>
         /// <param name="configuration">Application configuration.</param>
         /// <param name="telemetryClient">Application telemetry client.</param>
+        /// <param name="httpContextAccessor">Current HTTP request accessor.</param>
+        /// <param name="webHostEnvironment">Web host environment.</param>
         public AdminNotificationService(
             ApplicationDbContext context,
             IMail mail,
             IConfiguration configuration,
-            TelemetryClient telemetryClient)
+            TelemetryClient telemetryClient,
+            IHttpContextAccessor httpContextAccessor,
+            IWebHostEnvironment webHostEnvironment)
         {
             this.context = context;
             this.mail = mail;
             this.configuration = configuration;
             this.telemetryClient = telemetryClient;
+            this.httpContextAccessor = httpContextAccessor;
+            this.webHostEnvironment = webHostEnvironment;
         }
 
         /// <summary>Gets the configured admin notification email settings.</summary>
@@ -243,6 +254,8 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services
                     body += $"<p>Payment id: {notification.PaymentId.Value}</p>";
                 }
 
+                body += this.BuildSolutionContext();
+
                 bool sent = this.mail.SendMail(
                     body,
                     notification.Title,
@@ -259,6 +272,20 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services
             {
                 this.telemetryClient.TrackException(exception);
             }
+        }
+
+        private string BuildSolutionContext()
+        {
+            HttpRequest request = this.httpContextAccessor.HttpContext?.Request;
+            string solutionUrl = request == null ? "Unavailable" : $"{request.Scheme}://{request.Host}";
+            string informationalVersion = typeof(AdminNotificationService).Assembly
+                .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+                ?? typeof(AdminNotificationService).Assembly.GetName().Version?.ToString()
+                ?? "Unavailable";
+
+            return $"<hr /><p><strong>Environment:</strong> {WebUtility.HtmlEncode(this.webHostEnvironment.EnvironmentName)}</p>"
+                + $"<p><strong>Solution URL:</strong> {WebUtility.HtmlEncode(solutionUrl)}</p>"
+                + $"<p><strong>Version:</strong> {WebUtility.HtmlEncode(informationalVersion)}</p>";
         }
     }
 }

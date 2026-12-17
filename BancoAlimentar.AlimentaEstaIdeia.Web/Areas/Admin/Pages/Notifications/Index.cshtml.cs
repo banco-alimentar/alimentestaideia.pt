@@ -73,20 +73,20 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages.Notifications
             this.Settings = await this.notificationService.GetSettingsAsync();
         }
 
-        /// <summary>Changes one notification's read state.</summary>
+        /// <summary>Marks one notification as read.</summary>
         /// <param name="id">Notification identifier.</param>
-        /// <param name="isRead">The new read state.</param>
         /// <returns>The notification page response.</returns>
-        public async Task<IActionResult> OnPostReadStateAsync(int id, bool isRead)
+        public Task<IActionResult> OnPostMarkReadAsync(int id)
         {
-            AdminNotification item = await this.context.AdminNotifications.FirstOrDefaultAsync(value => value.Id == id);
-            if (item != null)
-            {
-                item.IsRead = isRead;
-                await this.context.SaveChangesAsync();
-            }
+            return this.UpdateReadStateAsync(id, isRead: true);
+        }
 
-            return this.RedirectToPage(new { this.PageIndex });
+        /// <summary>Marks one notification as unread.</summary>
+        /// <param name="id">Notification identifier.</param>
+        /// <returns>The notification page response.</returns>
+        public Task<IActionResult> OnPostMarkUnreadAsync(int id)
+        {
+            return this.UpdateReadStateAsync(id, isRead: false);
         }
 
         /// <summary>Deletes one notification.</summary>
@@ -124,6 +124,18 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages.Notifications
 
             await this.notificationService.SaveSettingsAsync(this.Settings);
             this.StatusMessage = "AdminNotificationSettingsSaved";
+            return this.RedirectToPage(new { this.PageIndex });
+        }
+
+        private async Task<IActionResult> UpdateReadStateAsync(int id, bool isRead)
+        {
+            AdminNotification item = await this.context.AdminNotifications.FirstOrDefaultAsync(value => value.Id == id);
+            if (item != null)
+            {
+                item.IsRead = isRead;
+                await this.context.SaveChangesAsync();
+            }
+
             return this.RedirectToPage(new { this.PageIndex });
         }
     }
