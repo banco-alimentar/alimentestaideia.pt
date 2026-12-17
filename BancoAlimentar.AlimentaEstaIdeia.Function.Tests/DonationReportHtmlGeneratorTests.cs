@@ -26,7 +26,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Function.Tests
             DonationReportSnapshot snapshot = BuildSampleSnapshot();
             IReadOnlyDictionary<string, string> pages = DonationReportHtmlGenerator.GenerateAllPages(snapshot, "Alimente esta ideia — Relatório");
 
-            Assert.Equal(16, pages.Count);
+            Assert.Equal(17, pages.Count);
             Assert.Contains("index.html", pages.Keys);
             Assert.Contains("campaigns.html", pages.Keys);
             Assert.Contains("donors.html", pages.Keys);
@@ -36,6 +36,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Function.Tests
             Assert.Contains("products.html", pages.Keys);
             Assert.Contains("payments.html", pages.Keys);
             Assert.Contains("subscriptions.html", pages.Keys);
+            Assert.Contains("referrals.html", pages.Keys);
             Assert.Contains("subscription-list.html", pages.Keys);
             Assert.Contains("user-logins.html", pages.Keys);
             Assert.Contains("timing.html", pages.Keys);
@@ -71,10 +72,10 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Function.Tests
             Assert.Contains("periodoOficialFilter", campaignEvolutionHtml);
             Assert.Contains("campaignPeriodoTotalsChart", campaignEvolutionHtml);
             Assert.Contains("período oficial vs fora", campaignEvolutionHtml, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("campaignSubscriptionCountChart", campaignEvolutionHtml);
-            Assert.Contains("Número de subscrições por campanha (total e por estado)", campaignEvolutionHtml);
-            Assert.Contains("campaignDonationCountChart", campaignEvolutionHtml);
-            Assert.Contains("Número de doações por campanha (total e por estado)", campaignEvolutionHtml);
+            Assert.DoesNotContain("campaignSubscriptionCountChart", campaignEvolutionHtml);
+            Assert.DoesNotContain("Número de subscrições por campanha (total e por estado)", campaignEvolutionHtml);
+            Assert.DoesNotContain("campaignDonationCountChart", campaignEvolutionHtml);
+            Assert.DoesNotContain("Número de doações por campanha (total e por estado)", campaignEvolutionHtml);
             Assert.Contains("donationStatsChart", campaignEvolutionHtml);
             Assert.Contains("donationMaxChart", campaignEvolutionHtml);
             Assert.Contains("Valor da doação por campanha", campaignEvolutionHtml);
@@ -93,6 +94,10 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Function.Tests
             Assert.Contains("getCampaignKey", pages["report-filters.js"]);
             Assert.Contains("Subscrições", pages["subscriptions.html"]);
             Assert.Contains("subscriptionStatusChart", pages["subscriptions.html"]);
+            Assert.Contains("campaignSubscriptionCountChart", pages["subscriptions.html"]);
+            Assert.Contains("Número de subscrições por campanha (total e por estado)", pages["subscriptions.html"]);
+            Assert.Contains("campaignDonationCountChart", pages["subscriptions.html"]);
+            Assert.Contains("Número de doações por campanha (total e por estado)", pages["subscriptions.html"]);
             Assert.Contains("subscriptionFrequencyCountChart", pages["subscriptions.html"]);
             Assert.Contains("subscriptionFrequencyTableBody", pages["subscriptions.html"]);
             Assert.DoesNotContain("subscriptionListLink", pages["subscriptions.html"]);
@@ -104,6 +109,23 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Function.Tests
             Assert.Contains("renderSubscriptionFrequencyTable", pages["report-filters.js"]);
             Assert.Contains("Média doação (€)", pages["subscriptions.html"]);
             Assert.Contains("Previsto período (€)", pages["subscriptions.html"]);
+            Assert.Contains("href=\"referrals.html\"", pages["subscriptions.html"]);
+            Assert.Contains("Referências", pages["referrals.html"]);
+            Assert.Contains("Ativas", pages["referrals.html"]);
+            Assert.Contains("Inativas", pages["referrals.html"]);
+            Assert.Contains("Receita de refer", pages["referrals.html"]);
+            Assert.Contains("Doa", pages["referrals.html"]);
+            Assert.Contains("Evolução das aberturas do link / QR code", pages["referrals.html"]);
+            Assert.Contains("referralOpenEvolutionChart", pages["referrals.html"]);
+            Assert.Contains("Aberturas acumuladas", pages["referrals.html"]);
+            Assert.Contains("Conversão", pages["referrals.html"]);
+            Assert.Contains("Desempenho por referência", pages["referrals.html"]);
+            Assert.Contains("ID interno", pages["referrals.html"]);
+            Assert.Contains("<td>7</td>", pages["referrals.html"]);
+            Assert.DoesNotContain("Microsoft", pages["referrals.html"]);
+            Assert.DoesNotContain("microsoft", pages["referrals.html"]);
+            Assert.DoesNotContain("campaignFilter", pages["referrals.html"]);
+            Assert.DoesNotContain("periodoOficialFilter", pages["referrals.html"]);
             Assert.Contains("renderSubscriptionForecastPeriod", pages["report-filters.js"]);
             Assert.Contains("updateSubscriptionListPage", pages["report-filters.js"]);
             Assert.Contains("buildSubscriptionListUrl", pages["report-filters.js"]);
@@ -138,6 +160,22 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Function.Tests
             Assert.Contains("renderDonorsCrossTab", pages["report-filters.js"]);
             Assert.Contains("updateDonorsChart", pages["report-filters.js"]);
             Assert.Contains("buildDonorsChartData", pages["report-filters.js"]);
+        }
+
+        /// <summary>
+        /// Referral report displays a friendly empty state when there are no referral opens.
+        /// </summary>
+        [Fact]
+        public void GenerateAllPages_ReferralPageHandlesEmptyReferralData()
+        {
+            DonationReportSnapshot snapshot = BuildSampleSnapshot();
+            snapshot.Referrals = new DonationReportReferralSection();
+
+            IReadOnlyDictionary<string, string> pages = DonationReportHtmlGenerator.GenerateAllPages(snapshot, "Alimente esta ideia");
+
+            Assert.Contains("Ainda não há aberturas registadas.", pages["referrals.html"]);
+            Assert.DoesNotContain("referralOpenEvolutionChart", pages["referrals.html"]);
+            Assert.Contains("Desempenho por referência", pages["referrals.html"]);
         }
 
         /// <summary>
@@ -301,6 +339,33 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Function.Tests
                             PaidDonationCount = 5,
                             TotalPaidAmount = 125,
                         },
+                    },
+                },
+                Referrals = new DonationReportReferralSection
+                {
+                    ReferralCount = 1,
+                    ActiveReferralCount = 1,
+                    DonationCount = 2,
+                    PaidDonationCount = 1,
+                    TotalPaidAmount = 35,
+                    Referrals = new List<DonationReportReferralRow>
+                    {
+                        new DonationReportReferralRow
+                        {
+                            ReferralId = 7,
+                            Active = true,
+                            IsPublic = true,
+                            CreateDate = new DateTime(2026, 1, 1),
+                            LinkOpenCount = 4,
+                            DonationCount = 2,
+                            PaidDonationCount = 1,
+                            PaidAmount = 35,
+                        },
+                    },
+                    OpenEvolution = new List<DonationReportReferralOpenPoint>
+                    {
+                        new DonationReportReferralOpenPoint { Date = new DateTime(2026, 6, 1), Count = 2 },
+                        new DonationReportReferralOpenPoint { Date = new DateTime(2026, 6, 2), Count = 2 },
                     },
                 },
                 Filters = new DonationReportFilterPayload

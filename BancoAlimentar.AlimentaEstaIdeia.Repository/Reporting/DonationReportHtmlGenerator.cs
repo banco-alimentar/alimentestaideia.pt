@@ -58,6 +58,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository.Reporting
                 ["timing.html"] = BuildTimingPage(snapshot, siteTitle),
                 ["cross-analysis.html"] = BuildCrossAnalysisPage(snapshot, siteTitle),
                 ["subscriptions.html"] = BuildSubscriptionsPage(snapshot, siteTitle),
+                ["referrals.html"] = BuildReferralsPage(snapshot, siteTitle),
                 ["subscription-list.html"] = BuildSubscriptionListPage(snapshot, siteTitle),
                 ["user-logins.html"] = BuildUserLoginsPage(snapshot, siteTitle),
             };
@@ -340,11 +341,6 @@ new Chart(document.getElementById('campaignChart'), {{
             var topProducts = comparison.ProductUnitSeries.Take(8).ToList();
             string productDatasets = BuildEvolutionDatasetsJson(topProducts, comparison.CampaignLabels);
 
-            string campaignSubscriptionCounts = JsonSerializer.Serialize(comparison.CampaignSubscriptionCounts, JsonOptions);
-            string subscriptionCountByStatusDatasets = BuildSubscriptionCountByStatusDatasetsJson(comparison.SubscriptionCountByStatusSeries);
-            string campaignDonationCounts = JsonSerializer.Serialize(comparison.CampaignDonationCounts, JsonOptions);
-            string donationCountByStatusDatasets = BuildDonationCountByStatusDatasetsJson(comparison.DonationCountByStatusSeries);
-
             StringBuilder body = new StringBuilder();
             body.AppendLine("<section class=\"card\"><h1>Evolução entre campanhas</h1>");
             body.AppendLine("<p>Comparação histórica do total angariado, subscrições, doações, bancos alimentares e produtos ao longo das campanhas.</p></section>");
@@ -366,9 +362,6 @@ new Chart(document.getElementById('campaignChart'), {{
             body.AppendLine("</tbody></table></section>");
             body.AppendLine("<section class=\"card chart-card\"><h2>Top bancos alimentares — evolução (€ doados)</h2><canvas id=\"bankEvolutionChart\"></canvas></section>");
             body.AppendLine("<section class=\"card chart-card\"><h2>Top produtos — evolução (unidades)</h2><canvas id=\"productEvolutionChart\"></canvas></section>");
-            body.AppendLine("<section class=\"card chart-card\"><h2>Número de subscrições por campanha (total e por estado)</h2><p>Subscrições atribuídas à campanha da doação inicial, com repartição por estado.</p><canvas id=\"campaignSubscriptionCountChart\"></canvas></section>");
-            body.AppendLine("<section class=\"card chart-card\"><h2>Número de doações por campanha (total e por estado)</h2><p>Total de doações e repartição por estado de pagamento em cada campanha.</p><canvas id=\"campaignDonationCountChart\"></canvas></section>");
-
             string script = $@"
 <script>
 const campaignLabels = {campaignLabels};
@@ -419,52 +412,6 @@ new Chart(document.getElementById('productEvolutionChart'), {{
   type: 'line',
   data: {{ labels: campaignLabels, datasets: {productDatasets} }},
   options: {{ responsive: true, interaction: {{ mode: 'index', intersect: false }} }}
-}});
-new Chart(document.getElementById('campaignSubscriptionCountChart'), {{
-  type: 'bar',
-  data: {{
-    labels: campaignLabels,
-    datasets: {subscriptionCountByStatusDatasets}.concat([{{
-      type: 'line',
-      label: 'Total',
-      data: {campaignSubscriptionCounts},
-      borderColor: '#002B51',
-      backgroundColor: '#002B51',
-      tension: 0.2,
-      order: 0
-    }}])
-  }},
-  options: {{
-    responsive: true,
-    interaction: {{ mode: 'index', intersect: false }},
-    scales: {{
-      x: {{ stacked: true }},
-      y: {{ stacked: true, beginAtZero: true, ticks: {{ precision: 0 }} }}
-    }}
-  }}
-}});
-new Chart(document.getElementById('campaignDonationCountChart'), {{
-  type: 'bar',
-  data: {{
-    labels: campaignLabels,
-    datasets: {donationCountByStatusDatasets}.concat([{{
-      type: 'line',
-      label: 'Total',
-      data: {campaignDonationCounts},
-      borderColor: '#002B51',
-      backgroundColor: '#002B51',
-      tension: 0.2,
-      order: 0
-    }}])
-  }},
-  options: {{
-    responsive: true,
-    interaction: {{ mode: 'index', intersect: false }},
-    scales: {{
-      x: {{ stacked: true }},
-      y: {{ stacked: true, beginAtZero: true, ticks: {{ precision: 0 }} }}
-    }}
-  }}
 }});
 </script>";
 
@@ -1060,6 +1007,12 @@ new Chart(document.getElementById('crossProductChart'), {{
         private static string BuildSubscriptionsPage(DonationReportSnapshot snapshot, string siteTitle)
         {
             DonationReportSubscriptionSection subscriptions = snapshot.Subscriptions ?? new DonationReportSubscriptionSection();
+            DonationReportCampaignComparison comparison = snapshot.Filters?.Comparison ?? new DonationReportCampaignComparison();
+            string campaignLabels = JsonSerializer.Serialize(comparison.CampaignLabels, JsonOptions);
+            string campaignSubscriptionCounts = JsonSerializer.Serialize(comparison.CampaignSubscriptionCounts, JsonOptions);
+            string subscriptionCountByStatusDatasets = BuildSubscriptionCountByStatusDatasetsJson(comparison.SubscriptionCountByStatusSeries);
+            string campaignDonationCounts = JsonSerializer.Serialize(comparison.CampaignDonationCounts, JsonOptions);
+            string donationCountByStatusDatasets = BuildDonationCountByStatusDatasetsJson(comparison.DonationCountByStatusSeries);
             string statusLabels = JsonSerializer.Serialize(
                 subscriptions.StatusBreakdown.Select(row => row.StatusLabel),
                 JsonOptions);
@@ -1097,6 +1050,9 @@ new Chart(document.getElementById('crossProductChart'), {{
             body.AppendLine("<section class=\"chart-row\">");
             body.AppendLine("<div class=\"card chart-card\"><h2>Subscrições por estado</h2><canvas id=\"subscriptionStatusChart\"></canvas></div>");
             body.AppendLine("</section>");
+
+            body.AppendLine("<section class=\"card chart-card\"><h2>Número de subscrições por campanha (total e por estado)</h2><p>Subscrições atribuídas à campanha da doação inicial, com repartição por estado.</p><canvas id=\"campaignSubscriptionCountChart\"></canvas></section>");
+            body.AppendLine("<section class=\"card chart-card\"><h2>Número de doações por campanha (total e por estado)</h2><p>Total de doações e repartição por estado de pagamento em cada campanha.</p><canvas id=\"campaignDonationCountChart\"></canvas></section>");
 
             body.AppendLine("<section class=\"card\"><h2>Subscrições por estado</h2><table><thead><tr><th>Estado</th><th>Subscrições</th><th>Partilha</th></tr></thead><tbody id=\"subscriptionStatusTableBody\">");
             foreach (DonationReportSubscriptionStatusRow row in subscriptions.StatusBreakdown)
@@ -1139,6 +1095,36 @@ new Chart(document.getElementById('subscriptionStatusChart'), {{
   data: {{ labels: {statusLabels}, datasets: [{{ data: {statusCounts}, backgroundColor: ['#2e7d32','#00838f','{BrandColor}','#616161','#c62828'] }}] }},
   options: {{ responsive: true }}
 }});
+new Chart(document.getElementById('campaignSubscriptionCountChart'), {{
+  type: 'bar',
+  data: {{
+    labels: {campaignLabels},
+    datasets: {subscriptionCountByStatusDatasets}.concat([{{
+      type: 'line', label: 'Total', data: {campaignSubscriptionCounts},
+      borderColor: '#002B51', backgroundColor: '#002B51', tension: 0.2, order: 0
+    }}])
+  }},
+  options: {{
+    responsive: true,
+    interaction: {{ mode: 'index', intersect: false }},
+    scales: {{ x: {{ stacked: true }}, y: {{ stacked: true, beginAtZero: true, ticks: {{ precision: 0 }} }} }}
+  }}
+}});
+new Chart(document.getElementById('campaignDonationCountChart'), {{
+  type: 'bar',
+  data: {{
+    labels: {campaignLabels},
+    datasets: {donationCountByStatusDatasets}.concat([{{
+      type: 'line', label: 'Total', data: {campaignDonationCounts},
+      borderColor: '#002B51', backgroundColor: '#002B51', tension: 0.2, order: 0
+    }}])
+  }},
+  options: {{
+    responsive: true,
+    interaction: {{ mode: 'index', intersect: false }},
+    scales: {{ x: {{ stacked: true }}, y: {{ stacked: true, beginAtZero: true, ticks: {{ precision: 0 }} }} }}
+  }}
+}});
 new Chart(document.getElementById('subscriptionFrequencyCountChart'), {{
   type: 'bar',
   data: {{ labels: {frequencyLabels}, datasets: [{{ label: 'Subscrições', data: {frequencySubscriptionCounts}, backgroundColor: '{BrandColor}' }}] }},
@@ -1152,6 +1138,84 @@ new Chart(document.getElementById('subscriptionFrequencyAmountChart'), {{
 </script>";
 
             return WrapPage(siteTitle, "subscriptions.html", "Subscrições", body.ToString(), script, snapshot.GeneratedAtUtc);
+        }
+
+        private static string BuildReferralsPage(DonationReportSnapshot snapshot, string siteTitle)
+        {
+            DonationReportReferralSection referrals = snapshot.Referrals ?? new DonationReportReferralSection();
+            string openLabels = JsonSerializer.Serialize(
+                referrals.OpenEvolution.Select(point => point.Date.ToString("dd/MM/yyyy", PtCulture)),
+                JsonOptions);
+            int cumulativeOpens = 0;
+            string cumulativeOpenCounts = JsonSerializer.Serialize(
+                referrals.OpenEvolution.Select(point => cumulativeOpens += point.Count),
+                JsonOptions);
+
+            StringBuilder body = new StringBuilder();
+            body.AppendLine("<section class=\"card\"><h1>Referências</h1><p>Desempenho das campanhas de referência e respetivos links de doação.</p></section>");
+            body.AppendLine("<section class=\"kpi-grid\" id=\"referralKpiGrid\">");
+            body.Append(KpiCard("Referências", referrals.ReferralCount.ToString(PtCulture), "Total de links de referência criados"));
+            body.Append(KpiCard("Ativas", referrals.ActiveReferralCount.ToString(PtCulture), "Links de referência ativos"));
+            body.Append(KpiCard("Inativas", referrals.InactiveReferralCount.ToString(PtCulture), "Links de referência inativos"));
+            body.Append(KpiCard("Receita de referências", FormatCurrency(referrals.TotalPaidAmount), "Doações com pagamento confirmado"));
+            body.Append(KpiCard("Doações atribuídas", referrals.DonationCount.ToString(PtCulture), $"{referrals.PaidDonationCount.ToString(PtCulture)} pagas"));
+            body.Append(KpiCard("Aberturas registadas", referrals.TotalLinkOpenCount.ToString(PtCulture), "Links e QR codes, todas as referências"));
+            body.AppendLine("</section>");
+
+            body.AppendLine("<section class=\"card chart-card\"><h2>Evolução das aberturas do link / QR code</h2><p>Aberturas acumuladas por dia, somadas para todas as referências.</p>");
+            if (referrals.OpenEvolution.Count > 0)
+            {
+                body.AppendLine("<canvas id=\"referralOpenEvolutionChart\"></canvas>");
+            }
+            else
+            {
+                body.AppendLine("<p class=\"meta\">Ainda não há aberturas registadas.</p>");
+            }
+
+            body.AppendLine("</section>");
+            body.AppendLine("<section class=\"card\"><h2>Desempenho por referência</h2>");
+            body.AppendLine("<table><thead><tr><th>ID interno</th><th>Estado</th><th>Visibilidade</th><th>Criada</th><th>Aberturas</th><th>Doações</th><th>Pagas</th><th>Receita (€)</th><th>Média paga (€)</th><th>Conversão</th></tr></thead><tbody>");
+            foreach (DonationReportReferralRow referral in referrals.Referrals
+                .OrderByDescending(row => row.PaidAmount)
+                .ThenBy(row => row.ReferralId))
+            {
+                body.AppendLine(
+                    $"<tr><td>{referral.ReferralId.ToString(PtCulture)}</td><td>{(referral.Active ? "Ativa" : "Inativa")}</td><td>{(referral.IsPublic ? "Pública" : "Privada")}</td><td>{FormatDate(referral.CreateDate)}</td><td>{referral.LinkOpenCount.ToString("N0", PtCulture)}</td><td>{referral.DonationCount.ToString("N0", PtCulture)}</td><td>{referral.PaidDonationCount.ToString("N0", PtCulture)}</td><td>{FormatCurrency(referral.PaidAmount)}</td><td>{FormatCurrency(referral.AveragePaidAmount)}</td><td>{FormatPercent(referral.ConversionPercent)}</td></tr>");
+            }
+
+            body.AppendLine("</tbody></table></section>");
+
+            string script = referrals.OpenEvolution.Count == 0
+                ? string.Empty
+                : $@"
+<script>
+new Chart(document.getElementById('referralOpenEvolutionChart'), {{
+  type: 'line',
+  data: {{
+    labels: {openLabels},
+    datasets: [{{
+      label: 'Aberturas acumuladas',
+      data: {cumulativeOpenCounts},
+      borderColor: '{BrandColor}',
+      backgroundColor: 'rgba(0, 104, 195, 0.15)',
+      fill: true,
+      tension: 0.2,
+      pointRadius: 3
+    }}]
+  }},
+  options: {{ responsive: true, scales: {{ y: {{ beginAtZero: true, ticks: {{ precision: 0 }} }} }} }}
+}});
+</script>";
+
+            return WrapPage(
+                siteTitle,
+                "referrals.html",
+                "Referências",
+                body.ToString(),
+                script,
+                snapshot.GeneratedAtUtc,
+                showCampaignFilter: false,
+                showPeriodoOficialFilter: false);
         }
 
         private static string BuildSubscriptionListPage(DonationReportSnapshot snapshot, string siteTitle)
@@ -1285,6 +1349,7 @@ new Chart(document.getElementById('userRegistrationCountChart'), {{
             html.Append(NavLink("products.html", "Produtos", activePage));
             html.Append(NavLink("payments.html", "Doações", activePage));
             html.Append(NavLink("subscriptions.html", "Subscrições", activePage));
+            html.Append(NavLink("referrals.html", "Referências", activePage));
             html.Append(NavLink("user-logins.html", "Autenticação", activePage));
             html.Append(NavLink("timing.html", "Horários", activePage));
             html.Append(NavLink("cross-analysis.html", "Análise cruzada", activePage));

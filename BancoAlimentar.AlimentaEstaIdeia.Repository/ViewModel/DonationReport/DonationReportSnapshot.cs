@@ -111,6 +111,11 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository.ViewModel.DonationReport
         public DonationReportSubscriptionSection Subscriptions { get; set; }
 
         /// <summary>
+        /// Gets or sets referral analytics for all referrals in the tenant.
+        /// </summary>
+        public DonationReportReferralSection Referrals { get; set; } = new DonationReportReferralSection();
+
+        /// <summary>
         /// Gets or sets distinct donor counts per campaign and food bank (all campaigns).
         /// </summary>
         public IList<DonationReportDonorCampaignFoodBankRow> Donors { get; set; } =
