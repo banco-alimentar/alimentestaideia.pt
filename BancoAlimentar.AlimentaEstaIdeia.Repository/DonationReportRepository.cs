@@ -914,7 +914,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository
                 FoodBankId = d.FoodBank?.Id ?? 0,
                 FoodBankName = d.FoodBank?.Name ?? "(não atribuído)",
                 ConfirmedPayment = d.ConfirmedPayment,
-                PeriodoOficial = d.PeriodoOficial,
+                PeriodoOficial = DonationPeriodoOficial.IsWithinOfficialPeriod(d.DonationDate, d.Campaign),
                 UserId = d.User?.Id,
                 UserEmail = d.User?.Email,
             };
