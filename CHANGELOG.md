@@ -21,6 +21,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - **Rollout:** Restore and build the solution before deployment. No database migration is required.
 
 ### Fixed
+- Classify official-period donations in [DonationReportRepository.cs](BancoAlimentar.AlimentaEstaIdeia.Repository/DonationReportRepository.cs) using each campaign's start and report-end dates.
+  - **Context:** The `PeriodoOficial` column defaults to `false` for existing donations, while the save hook only recalculates it when a donation is added or modified. Reports therefore showed no official-period data for legacy donations.
+  - **Options considered:** Backfill the persisted flag with a tenant data-fix script, or derive the report classification from the campaign dates already used to define the official period.
+  - **Decision:** Derive the flag in the report projection using `DonationPeriodoOficial.IsWithinOfficialPeriod`. This restores historical report data without writing to tenant databases and keeps report classification consistent with the official-period rule.
+  - **Rollout:** Rebuild the web application and regenerate the report. No migration or per-tenant database update is required.
 - Return a localized HTTP 429 response when [rate limits](BancoAlimentar.AlimentaEstaIdeia.Web/Extensions/PaymentServiceCollectionExtensions.cs) reject a request, using the [shared Identity resources](BancoAlimentar.AlimentaEstaIdeia.Web/Resources/IdentitySharedResources.resx), and keep login page views outside the sign-in submission limit.
   - **Context:** The login limiter counted page views and form submissions together. When it rejected a request with HTTP 429, the global status-page handler re-executed `/NotFound`, which changed the response to HTTP 404.
   - **Options considered:** Remove the rate limit, keep limiting page views and show the generic not-found page, or preserve the limit for POST submissions and return a localized rate-limit message.
