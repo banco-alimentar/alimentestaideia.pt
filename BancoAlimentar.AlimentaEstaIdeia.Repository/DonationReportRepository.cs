@@ -141,10 +141,88 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Repository
                 allCampaigns: true,
                 forecastStart: generatedAtUtc,
                 forecastEnd: this.ResolveForecastEnd(campaignId: null, campaigns, useAllItems: true, generatedAtUtc));
+            snapshot.Referrals = await this.BuildReferralSectionAsync(cancellationToken);
 
             await this.EnrichUserLoginsAsync(snapshot, cancellationToken);
 
             return snapshot;
+        }
+
+        private async Task<DonationReportReferralSection> BuildReferralSectionAsync(CancellationToken cancellationToken)
+        {
+            List<DonationReportReferralRow> referrals = await this.dbContext.Referrals
+                .AsNoTracking()
+                .Select(referral => new DonationReportReferralRow
+                {
+                    ReferralId = referral.Id,
+                    Active = referral.Active,
+                    IsPublic = referral.IsPublic,
+                    CreateDate = referral.CreateDate,
+                })
+                .ToListAsync(cancellationToken);
+
+            var donationMetrics = await this.dbContext.Donations
+                .AsNoTracking()
+                .Where(donation => donation.ReferralEntity != null)
+                .GroupBy(donation => donation.ReferralEntity.Id)
+                .Select(group => new
+                {
+                    ReferralId = group.Key,
+                    DonationCount = group.Count(),
+                    PaidDonationCount = group.Count(donation => donation.PaymentStatus == PaymentStatus.Payed),
+                    PaidAmount = group
+                        .Where(donation => donation.PaymentStatus == PaymentStatus.Payed)
+                        .Sum(donation => (double?)donation.DonationAmount) ?? 0,
+                })
+                .ToListAsync(cancellationToken);
+
+            Dictionary<int, int> openCountsByReferral = await this.dbContext.ReferralLinkOpens
+                .AsNoTracking()
+                .GroupBy(open => open.ReferralId)
+                .Select(group => new { ReferralId = group.Key, Count = group.Count() })
+                .ToDictionaryAsync(group => group.ReferralId, group => group.Count, cancellationToken);
+
+            List<DonationReportReferralOpenPoint> openEvolution = await this.dbContext.ReferralLinkOpens
+                .AsNoTracking()
+                .GroupBy(open => open.OpenedAtUtc.Date)
+                .Select(group => new DonationReportReferralOpenPoint
+                {
+                    Date = group.Key,
+                    Count = group.Count(),
+                })
+                .OrderBy(point => point.Date)
+                .ToListAsync(cancellationToken);
+
+            Dictionary<int, DonationReportReferralRow> referralsById = referrals.ToDictionary(referral => referral.ReferralId);
+            foreach (var metric in donationMetrics)
+            {
+                if (referralsById.TryGetValue(metric.ReferralId, out DonationReportReferralRow? referral))
+                {
+                    referral.DonationCount = metric.DonationCount;
+                    referral.PaidDonationCount = metric.PaidDonationCount;
+                    referral.PaidAmount = metric.PaidAmount;
+                }
+            }
+
+            foreach (DonationReportReferralRow referral in referrals)
+            {
+                referral.LinkOpenCount = openCountsByReferral.TryGetValue(referral.ReferralId, out int openCount)
+                    ? openCount
+                    : 0;
+            }
+
+            return new DonationReportReferralSection
+            {
+                ReferralCount = referrals.Count,
+                ActiveReferralCount = referrals.Count(referral => referral.Active),
+                InactiveReferralCount = referrals.Count(referral => !referral.Active),
+                DonationCount = referrals.Sum(referral => referral.DonationCount),
+                PaidDonationCount = referrals.Sum(referral => referral.PaidDonationCount),
+                TotalLinkOpenCount = referrals.Sum(referral => referral.LinkOpenCount),
+                TotalPaidAmount = referrals.Sum(referral => referral.PaidAmount),
+                Referrals = referrals,
+                OpenEvolution = openEvolution,
+            };
         }
 
         private async Task<List<SubscriptionProjection>> LoadSubscriptionProjectionsAsync(

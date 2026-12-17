@@ -1458,6 +1458,8 @@
   }
 
   function updateSubscriptionsPage(detail, key) {
+    updateCampaignCountCharts();
+
     const subscriptions = detail.subscriptions;
     const intro = document.getElementById('subscriptionIntro');
     if (intro) {
@@ -1493,6 +1495,50 @@
       frequencyRows.map((r) => r.frequencyLabel),
       frequencyRows.map((r) => r.totalPaidAmount || 0),
     );
+  }
+
+  function updateCampaignCountCharts() {
+    const comparison = getComparison();
+    if (!comparison) {
+      return;
+    }
+
+    const labels = comparison.campaignLabels || [];
+    const subscriptionChart = getChart('campaignSubscriptionCountChart');
+    if (subscriptionChart) {
+      subscriptionChart.data.labels = labels;
+      const stackedDatasets = comparison.subscriptionCountByStatusSeries || [];
+      stackedDatasets.forEach((series, index) => {
+        if (subscriptionChart.data.datasets[index]) {
+          subscriptionChart.data.datasets[index].data = (series.values || []).map((value) => value || 0);
+        }
+      });
+
+      const totalDataset = subscriptionChart.data.datasets[stackedDatasets.length];
+      if (totalDataset) {
+        totalDataset.data = (comparison.campaignSubscriptionCounts || []).map((value) => value || 0);
+      }
+
+      subscriptionChart.update();
+    }
+
+    const donationChart = getChart('campaignDonationCountChart');
+    if (donationChart) {
+      donationChart.data.labels = labels;
+      const stackedDatasets = comparison.donationCountByStatusSeries || [];
+      stackedDatasets.forEach((series, index) => {
+        if (donationChart.data.datasets[index]) {
+          donationChart.data.datasets[index].data = (series.values || []).map((value) => value || 0);
+        }
+      });
+
+      const totalDataset = donationChart.data.datasets[stackedDatasets.length];
+      if (totalDataset) {
+        totalDataset.data = (comparison.campaignDonationCounts || []).map((value) => value || 0);
+      }
+
+      donationChart.update();
+    }
   }
 
   function updateCampaignEvolutionPage() {
@@ -1569,41 +1615,6 @@
       productChart.update();
     }
 
-    const subscriptionChart = getChart('campaignSubscriptionCountChart');
-    if (subscriptionChart) {
-      subscriptionChart.data.labels = labels;
-      const stackedDatasets = comparison.subscriptionCountByStatusSeries || [];
-      stackedDatasets.forEach((series, index) => {
-        if (subscriptionChart.data.datasets[index]) {
-          subscriptionChart.data.datasets[index].data = (series.values || []).map((value) => value || 0);
-        }
-      });
-
-      const totalDataset = subscriptionChart.data.datasets[stackedDatasets.length];
-      if (totalDataset) {
-        totalDataset.data = (comparison.campaignSubscriptionCounts || []).map((value) => value || 0);
-      }
-
-      subscriptionChart.update();
-    }
-
-    const donationChart = getChart('campaignDonationCountChart');
-    if (donationChart) {
-      donationChart.data.labels = labels;
-      const stackedDatasets = comparison.donationCountByStatusSeries || [];
-      stackedDatasets.forEach((series, index) => {
-        if (donationChart.data.datasets[index]) {
-          donationChart.data.datasets[index].data = (series.values || []).map((value) => value || 0);
-        }
-      });
-
-      const totalDataset = donationChart.data.datasets[stackedDatasets.length];
-      if (totalDataset) {
-        totalDataset.data = (comparison.campaignDonationCounts || []).map((value) => value || 0);
-      }
-
-      donationChart.update();
-    }
   }
 
   function updateHeader(detail, key) {
