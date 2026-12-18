@@ -407,6 +407,18 @@ The classic command `az monitor app-insights query --app alimentaestaideia-core`
 
 Integration tests and CI often appear with empty `AppRoleName` and instance names like `runnervmih882`; exclude them when triaging live site issues.
 
+Internal server error emails include the request ID, Application Insights operation ID, UTC timestamp, request method/path (without query parameters), and a Logs link filtered to that operation. The middleware explicitly tracks caught exceptions because exceptions handled by ASP.NET Core's `/Error` handler may not appear in `AppExceptions` automatically. Set the App Service setting `ApplicationInsights__LogsResourceId` to the full resource ID of the production Application Insights component so the email link opens Logs in the correct scope. The expected format is `/subscriptions/{subscriptionId}/resourceGroups/AlimenteEstaIdeia/providers/Microsoft.Insights/components/alimentaestaideia-core`.
+
+The link runs this operation-correlated query:
+
+```kusto
+union isfuzzy=true withsource=Table exceptions, requests
+| where operation_Id == "<operation ID from the email>"
+| order by timestamp asc
+```
+
+If an older email has no operation ID, use its UTC timestamp and request details to search `AppRequests` / `requests`. If no `AppExceptions` row exists for that older incident, Application Insights does not have the exception details to retrieve retroactively.
+
 
 
 ### All exceptions (last 24 hours)

@@ -7,6 +7,8 @@
 namespace BancoAlimentar.AlimentaEstaIdeia.Web.Middleware
 {
     using System;
+    using System.Diagnostics;
+    using System.Globalization;
     using System.Threading.Tasks;
     using BancoAlimentar.AlimentaEstaIdeia.Model;
     using BancoAlimentar.AlimentaEstaIdeia.Web.Services;
@@ -36,11 +38,20 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Middleware
             }
             catch (Exception exception)
             {
+                string operationId = Activity.Current?.TraceId.ToString();
+                telemetryClient.TrackException(exception, new System.Collections.Generic.Dictionary<string, string>
+                {
+                    ["RequestId"] = context.TraceIdentifier,
+                    ["OperationId"] = operationId ?? string.Empty,
+                    ["RequestMethod"] = context.Request.Method,
+                    ["RequestPath"] = GetRequestPath(context),
+                });
                 await TryCreateNotificationAsync(
                     context,
                     telemetryClient,
                     exception.GetType().Name,
-                    "An unhandled exception produced an internal server error.");
+                    "An unhandled exception produced an internal server error.",
+                    operationId);
                 throw;
             }
 
@@ -50,7 +61,8 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Middleware
                     context,
                     telemetryClient,
                     "HTTP 500",
-                    "The request returned an internal server error.");
+                    "The request returned an internal server error.",
+                    Activity.Current?.TraceId.ToString());
             }
         }
 
@@ -58,7 +70,8 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Middleware
             HttpContext context,
             TelemetryClient telemetryClient,
             string errorType,
-            string summary)
+            string summary,
+            string operationId)
         {
             try
             {
@@ -69,18 +82,27 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Middleware
                 }
 
                 string requestId = context.TraceIdentifier;
-                string details = $"{summary} Request id: {requestId}. Error type: {errorType}.";
+                string timestampUtc = DateTimeOffset.UtcNow.ToString("O", CultureInfo.InvariantCulture);
+                string requestPath = GetRequestPath(context);
+                string details = $"{summary} Request id: {requestId}. Operation ID: {operationId ?? "Unavailable"}. "
+                    + $"UTC timestamp: {timestampUtc}. Request: {context.Request.Method} {requestPath}. Error type: {errorType}.";
                 await service.CreateAsync(
                     AdminNotificationType.InternalServerError,
                     "Internal Server Error",
                     details,
                     $"http-500:{requestId}",
-                    requestId: requestId);
+                    requestId: requestId,
+                    operationId: operationId);
             }
             catch (Exception notificationException)
             {
                 telemetryClient.TrackException(notificationException);
             }
+        }
+
+        private static string GetRequestPath(HttpContext context)
+        {
+            return $"{context.Request.PathBase}{context.Request.Path}";
         }
     }
 }

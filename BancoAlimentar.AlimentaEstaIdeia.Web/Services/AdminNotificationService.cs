@@ -94,6 +94,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services
         /// <param name="donationId">Optional related donation identifier.</param>
         /// <param name="paymentId">Optional related payment identifier.</param>
         /// <param name="requestId">Optional request identifier.</param>
+        /// <param name="operationId">Optional Application Insights operation identifier.</param>
         /// <returns>True when a new notification was persisted.</returns>
         public async Task<bool> CreateAsync(
             AdminNotificationType type,
@@ -102,7 +103,8 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services
             string idempotencyKey,
             int? donationId = null,
             int? paymentId = null,
-            string requestId = null)
+            string requestId = null,
+            string operationId = null)
         {
             if (string.IsNullOrWhiteSpace(idempotencyKey))
             {
@@ -142,7 +144,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services
                 throw;
             }
 
-            await this.TrySendEmailAsync(notification);
+            await this.TrySendEmailAsync(notification, operationId);
             return true;
         }
 
@@ -226,7 +228,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services
             }
         }
 
-        private async Task TrySendEmailAsync(AdminNotification notification)
+        private async Task TrySendEmailAsync(AdminNotification notification, string operationId)
         {
             try
             {
@@ -254,6 +256,7 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services
                     body += $"<p>Payment id: {notification.PaymentId.Value}</p>";
                 }
 
+                body += this.BuildApplicationInsightsLink(operationId);
                 body += this.BuildSolutionContext();
 
                 bool sent = this.mail.SendMail(
@@ -272,6 +275,27 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Services
             {
                 this.telemetryClient.TrackException(exception);
             }
+        }
+
+        private string BuildApplicationInsightsLink(string operationId)
+        {
+            if (string.IsNullOrWhiteSpace(operationId))
+            {
+                return "<p><strong>Application Insights:</strong> Operation ID unavailable; search the Logs table by the UTC timestamp and request details.</p>";
+            }
+
+            string query = "union isfuzzy=true withsource=Table exceptions, requests "
+                + $"| where operation_Id == \"{operationId}\" "
+                + "| order by timestamp asc";
+            string encodedQuery = Uri.EscapeDataString(query);
+            string logsResourceId = this.configuration["ApplicationInsights:LogsResourceId"];
+            string resourcePath = string.IsNullOrWhiteSpace(logsResourceId)
+                ? string.Empty
+                : $"/resourceId/{Uri.EscapeDataString(logsResourceId)}";
+            string logsUrl = "https://portal.azure.com/#blade/Microsoft_Azure_Monitoring_Logs/LogsBlade"
+                + resourcePath
+                + $"/source/LogsBlade.AnalyticsShareLinkToQuery/q/{encodedQuery}/timespan/P30D";
+            return $"<p><a href=\"{WebUtility.HtmlEncode(logsUrl)}\">Investigate this error in Application Insights</a></p>";
         }
 
         private string BuildSolutionContext()
