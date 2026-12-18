@@ -13,6 +13,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   - **Decision:** Track caught exceptions explicitly and include the request ID, operation ID, UTC timestamp, and method/path without query parameters. Add a link that opens an operation-filtered KQL query.
   - **Rollout:** Set the App Service setting `ApplicationInsights__LogsResourceId` to the production Application Insights component resource ID so the link opens the correct Logs scope. Deploy the web package; no database migration is required. Existing emails cannot gain telemetry that was not recorded at the time.
 
+### Fixed
+- Validate culture and return URL values in [ChangeLanguage.cshtml.cs](BancoAlimentar.AlimentaEstaIdeia.Web/Pages/ChangeLanguage.cshtml.cs), with regression coverage in [BasicTests.cs](BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests/BasicTests.cs).
+  - **Context:** A public `/ChangeLanguage` request with an unsupported culture threw `CultureNotFoundException`; an external `returnUrl` could also fail during redirect execution. Existing integration tests covered localized pages but not malformed language-switch requests.
+  - **Options considered:** Allow any culture and rely on request localization, return an error for unsupported cultures, or silently substitute a default culture.
+  - **Decision:** Accept only cultures configured by request localization and return HTTP 400 for unsupported values. Redirect only to local return URLs; otherwise return to the index page.
+  - **Rollout:** Deploy the web package. No configuration or database changes are required.
+
 ### Security
 - Require email verification before local-credential sessions enter the Admin area, and throttle sign-in attempts in [IdentityServiceCollectionExtensions.cs](BancoAlimentar.AlimentaEstaIdeia.Web/Extensions/IdentityServiceCollectionExtensions.cs), [Login.cshtml.cs](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Identity/Pages/Account/Login.cshtml.cs), and [PaymentServiceCollectionExtensions.cs](BancoAlimentar.AlimentaEstaIdeia.Web/Extensions/PaymentServiceCollectionExtensions.cs).
   - **Context:** Admin and Manager accounts can sign in with a local password, and password failures were not counted toward Identity lockout.

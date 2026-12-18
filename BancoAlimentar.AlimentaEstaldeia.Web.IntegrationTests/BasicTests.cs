@@ -98,6 +98,41 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.IntegrationTests
         }
 
         /// <summary>
+        /// Rejects unsupported language values rather than creating a culture exception.
+        /// </summary>
+        /// <returns>A <see cref="Task"/> representing the result of the asynchronous operation.</returns>
+        [Fact]
+        public async Task Get_ChangeLanguageRejectsUnsupportedCulture()
+        {
+            using var client = this.factory.CreateClient(new WebApplicationFactoryClientOptions
+            {
+                AllowAutoRedirect = false,
+            });
+
+            using var response = await client.GetAsync("/ChangeLanguage?culture=invalid-culture&returnUrl=%2F");
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        }
+
+        /// <summary>
+        /// Does not redirect to an external return URL.
+        /// </summary>
+        /// <returns>A <see cref="Task"/> representing the result of the asynchronous operation.</returns>
+        [Fact]
+        public async Task Get_ChangeLanguageFallsBackForExternalReturnUrl()
+        {
+            using var client = this.factory.CreateClient(new WebApplicationFactoryClientOptions
+            {
+                AllowAutoRedirect = false,
+            });
+
+            using var response = await client.GetAsync("/ChangeLanguage?culture=en&returnUrl=https%3A%2F%2Fexample.com");
+
+            Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+            Assert.Equal("/", response.Headers.Location?.OriginalString);
+        }
+
+        /// <summary>
         /// Keeps localized food names paired with their donated totals and catalogue units.
         /// </summary>
         /// <param name="culture">Requested page culture.</param>
