@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+- Correlate internal server error emails with Application Insights in [AdminErrorNotificationMiddleware.cs](BancoAlimentar.AlimentaEstaIdeia.Web/Middleware/AdminErrorNotificationMiddleware.cs), [AdminNotificationService.cs](BancoAlimentar.AlimentaEstaIdeia.Web/Services/AdminNotificationService.cs), and [Application-Insights.md](Documentation/Application-Insights.md).
+  - **Context:** Production error emails included an ASP.NET request ID and exception type, but no matching exception was found in the Application Insights query. The email lacked the Application Insights operation ID and actionable query link.
+  - **Options considered:** Keep the notification as a summary, add only more request metadata, or explicitly track the exception and include the telemetry operation ID with a scoped Logs link.
+  - **Decision:** Track caught exceptions explicitly and include the request ID, operation ID, UTC timestamp, and method/path without query parameters. Add a link that opens an operation-filtered KQL query.
+  - **Rollout:** Set the App Service setting `ApplicationInsights__LogsResourceId` to the production Application Insights component resource ID so the link opens the correct Logs scope. Deploy the web package; no database migration is required. Existing emails cannot gain telemetry that was not recorded at the time.
+
 ### Security
 - Require email verification before local-credential sessions enter the Admin area, and throttle sign-in attempts in [IdentityServiceCollectionExtensions.cs](BancoAlimentar.AlimentaEstaIdeia.Web/Extensions/IdentityServiceCollectionExtensions.cs), [Login.cshtml.cs](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Identity/Pages/Account/Login.cshtml.cs), and [PaymentServiceCollectionExtensions.cs](BancoAlimentar.AlimentaEstaIdeia.Web/Extensions/PaymentServiceCollectionExtensions.cs).
   - **Context:** Admin and Manager accounts can sign in with a local password, and password failures were not counted toward Identity lockout.
