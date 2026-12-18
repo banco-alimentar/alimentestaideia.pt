@@ -544,6 +544,14 @@
   <data name="AdminNotificationUnread" xml:space="preserve"><value>Unread</value></data>
   <data name="AdminNotificationMarkRead" xml:space="preserve"><value>Mark read</value></data>
   <data name="AdminNotificationMarkUnread" xml:space="preserve"><value>Mark unread</value></data>
+  <data name="AdminNotificationSelectAll" xml:space="preserve"><value>Select all on this page</value></data>
+  <data name="AdminNotificationSelectUnread" xml:space="preserve"><value>Select unread on this page</value></data>
+  <data name="AdminNotificationSelectItem" xml:space="preserve"><value>Select notification</value></data>
+  <data name="AdminNotificationMarkSelectedRead" xml:space="preserve"><value>Mark selected as read</value></data>
+  <data name="AdminNotificationDeleteSelected" xml:space="preserve"><value>Delete selected</value></data>
+  <data name="AdminNotificationDeleteSelectedConfirm" xml:space="preserve"><value>Delete the selected notifications?</value></data>
+  <data name="AdminNotificationsBulkMarkedRead" xml:space="preserve"><value>Selected notifications marked as read.</value></data>
+  <data name="AdminNotificationsBulkDeleted" xml:space="preserve"><value>Selected notifications deleted.</value></data>
   <data name="AdminNotificationTypeDuplicatePayment" xml:space="preserve"><value>Duplicate payment</value></data>
   <data name="AdminNotificationTypeInternalServerError" xml:space="preserve"><value>Internal server error</value></data>
   <data name="AdminNotificationSettingsSaved" xml:space="preserve"><value>Notification settings saved.</value></data>

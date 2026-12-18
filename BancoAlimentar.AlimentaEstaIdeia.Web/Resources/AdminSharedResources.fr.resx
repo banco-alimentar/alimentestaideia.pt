@@ -542,6 +542,14 @@
   <data name="AdminNotificationUnread" xml:space="preserve"><value>Non lue</value></data>
   <data name="AdminNotificationMarkRead" xml:space="preserve"><value>Marquer comme lue</value></data>
   <data name="AdminNotificationMarkUnread" xml:space="preserve"><value>Marquer comme non lue</value></data>
+  <data name="AdminNotificationSelectAll" xml:space="preserve"><value>Tout sélectionner sur cette page</value></data>
+  <data name="AdminNotificationSelectUnread" xml:space="preserve"><value>Sélectionner les non lues sur cette page</value></data>
+  <data name="AdminNotificationSelectItem" xml:space="preserve"><value>Sélectionner la notification</value></data>
+  <data name="AdminNotificationMarkSelectedRead" xml:space="preserve"><value>Marquer la sélection comme lue</value></data>
+  <data name="AdminNotificationDeleteSelected" xml:space="preserve"><value>Supprimer la sélection</value></data>
+  <data name="AdminNotificationDeleteSelectedConfirm" xml:space="preserve"><value>Supprimer les notifications sélectionnées ?</value></data>
+  <data name="AdminNotificationsBulkMarkedRead" xml:space="preserve"><value>Les notifications sélectionnées sont marquées comme lues.</value></data>
+  <data name="AdminNotificationsBulkDeleted" xml:space="preserve"><value>Les notifications sélectionnées sont supprimées.</value></data>
   <data name="AdminNotificationTypeDuplicatePayment" xml:space="preserve"><value>Paiement en double</value></data>
   <data name="AdminNotificationTypeInternalServerError" xml:space="preserve"><value>Erreur interne du serveur</value></data>
   <data name="AdminNotificationSettingsSaved" xml:space="preserve"><value>Paramètres des notifications enregistrés.</value></data>

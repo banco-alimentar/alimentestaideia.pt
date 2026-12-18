@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- Add page-scoped bulk selection, deletion, and mark-as-read actions to [Admin notifications](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/Notifications/Index.cshtml) and its [page model](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/Notifications/Index.cshtml.cs), with localized labels and integration coverage.
+  - **Context:** The notification inbox supported only per-item actions, making cleanup and marking several alerts as read repetitive.
+  - **Options considered:** Select notifications across every page, or make bulk selection apply to the currently displayed page.
+  - **Decision:** Add select-all and select-unread controls for the current page, plus bulk delete and mark-as-read actions. Require confirmation before bulk deletion and keep the existing pagination.
+  - **Rollout:** Deploy the web package. No migration or configuration changes are required.
+
 ### Changed
 - Correlate internal server error emails with Application Insights in [AdminErrorNotificationMiddleware.cs](BancoAlimentar.AlimentaEstaIdeia.Web/Middleware/AdminErrorNotificationMiddleware.cs), [AdminNotificationService.cs](BancoAlimentar.AlimentaEstaIdeia.Web/Services/AdminNotificationService.cs), and [Application-Insights.md](Documentation/Application-Insights.md).
   - **Context:** Production error emails included an ASP.NET request ID and exception type, but no matching exception was found in the Application Insights query. The email lacked the Application Insights operation ID and actionable query link.
