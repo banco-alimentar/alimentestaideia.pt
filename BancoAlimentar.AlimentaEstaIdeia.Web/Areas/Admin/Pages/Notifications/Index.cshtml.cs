@@ -37,6 +37,10 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages.Notifications
         [BindProperty(SupportsGet = true)]
         public int PageIndex { get; set; } = 1;
 
+        /// <summary>Gets or sets the notification identifiers selected on the current page.</summary>
+        [BindProperty]
+        public IList<int> SelectedNotificationIds { get; set; } = new List<int>();
+
         /// <summary>Gets the visible notifications.</summary>
         public IList<AdminNotification> Notifications { get; private set; } = new List<AdminNotification>();
 
@@ -104,6 +108,40 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages.Notifications
             return this.RedirectToPage(new { this.PageIndex });
         }
 
+        /// <summary>Marks the selected notifications on the current page as read.</summary>
+        /// <returns>The notification page response.</returns>
+        public async Task<IActionResult> OnPostBulkMarkReadAsync()
+        {
+            List<AdminNotification> selectedNotifications = await this.GetSelectedNotificationsAsync();
+            foreach (AdminNotification notification in selectedNotifications)
+            {
+                notification.IsRead = true;
+            }
+
+            if (selectedNotifications.Count > 0)
+            {
+                await this.context.SaveChangesAsync();
+                this.StatusMessage = "AdminNotificationsBulkMarkedRead";
+            }
+
+            return this.RedirectToPage(new { this.PageIndex });
+        }
+
+        /// <summary>Deletes the selected notifications on the current page.</summary>
+        /// <returns>The notification page response.</returns>
+        public async Task<IActionResult> OnPostBulkDeleteAsync()
+        {
+            List<AdminNotification> selectedNotifications = await this.GetSelectedNotificationsAsync();
+            if (selectedNotifications.Count > 0)
+            {
+                this.context.AdminNotifications.RemoveRange(selectedNotifications);
+                await this.context.SaveChangesAsync();
+                this.StatusMessage = "AdminNotificationsBulkDeleted";
+            }
+
+            return this.RedirectToPage(new { this.PageIndex });
+        }
+
         /// <summary>Saves the recipient and independent notification email preferences.</summary>
         /// <returns>The notification page response.</returns>
         public async Task<IActionResult> OnPostSettingsAsync()
@@ -137,6 +175,37 @@ namespace BancoAlimentar.AlimentaEstaIdeia.Web.Areas.Admin.Pages.Notifications
             }
 
             return this.RedirectToPage(new { this.PageIndex });
+        }
+
+        private async Task<List<AdminNotification>> GetSelectedNotificationsAsync()
+        {
+            int totalCount = await this.context.AdminNotifications.CountAsync();
+            int totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)PageSize));
+            this.PageIndex = Math.Clamp(this.PageIndex, 1, totalPages);
+            List<int> requestedIds = (this.SelectedNotificationIds ?? new List<int>())
+                .Where(id => id > 0)
+                .Distinct()
+                .Take(PageSize)
+                .ToList();
+            if (requestedIds.Count == 0)
+            {
+                return new List<AdminNotification>();
+            }
+
+            List<int> visibleIds = await this.context.AdminNotifications
+                .AsNoTracking()
+                .OrderByDescending(item => item.CreatedAtUtc)
+                .ThenByDescending(item => item.Id)
+                .Skip((this.PageIndex - 1) * PageSize)
+                .Take(PageSize)
+                .Select(item => item.Id)
+                .ToListAsync();
+            List<int> selectedVisibleIds = requestedIds.Intersect(visibleIds).ToList();
+            return selectedVisibleIds.Count == 0
+                ? new List<AdminNotification>()
+                : await this.context.AdminNotifications
+                    .Where(item => selectedVisibleIds.Contains(item.Id))
+                    .ToListAsync();
         }
     }
 }

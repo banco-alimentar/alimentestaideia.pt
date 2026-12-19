@@ -6,12 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- Add page-scoped bulk selection, deletion, and mark-as-read actions to [Admin notifications](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/Notifications/Index.cshtml) and its [page model](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Admin/Pages/Notifications/Index.cshtml.cs), with localized labels and integration coverage.
+  - **Context:** The notification inbox supported only per-item actions, making cleanup and marking several alerts as read repetitive.
+  - **Options considered:** Select notifications across every page, or make bulk selection apply to the currently displayed page.
+  - **Decision:** Add select-all and select-unread controls for the current page, plus bulk delete and mark-as-read actions. Require confirmation before bulk deletion and keep the existing pagination.
+  - **Rollout:** Deploy the web package. No migration or configuration changes are required.
+
 ### Changed
 - Correlate internal server error emails with Application Insights in [AdminErrorNotificationMiddleware.cs](BancoAlimentar.AlimentaEstaIdeia.Web/Middleware/AdminErrorNotificationMiddleware.cs), [AdminNotificationService.cs](BancoAlimentar.AlimentaEstaIdeia.Web/Services/AdminNotificationService.cs), and [Application-Insights.md](Documentation/Application-Insights.md).
   - **Context:** Production error emails included an ASP.NET request ID and exception type, but no matching exception was found in the Application Insights query. The email lacked the Application Insights operation ID and actionable query link.
   - **Options considered:** Keep the notification as a summary, add only more request metadata, or explicitly track the exception and include the telemetry operation ID with a scoped Logs link.
   - **Decision:** Track caught exceptions explicitly and include the request ID, operation ID, UTC timestamp, and method/path without query parameters. Add a link that opens an operation-filtered KQL query.
   - **Rollout:** Set the App Service setting `ApplicationInsights__LogsResourceId` to the production Application Insights component resource ID so the link opens the correct Logs scope. Deploy the web package; no database migration is required. Existing emails cannot gain telemetry that was not recorded at the time.
+
+### Fixed
+- Validate culture and return URL values in [ChangeLanguage.cshtml.cs](BancoAlimentar.AlimentaEstaIdeia.Web/Pages/ChangeLanguage.cshtml.cs), with regression coverage in [BasicTests.cs](BancoAlimentar.AlimentaEstaldeia.Web.IntegrationTests/BasicTests.cs).
+  - **Context:** A public `/ChangeLanguage` request with an unsupported culture threw `CultureNotFoundException`; an external `returnUrl` could also fail during redirect execution. Existing integration tests covered localized pages but not malformed language-switch requests.
+  - **Options considered:** Allow any culture and rely on request localization, return an error for unsupported cultures, or silently substitute a default culture.
+  - **Decision:** Accept only cultures configured by request localization and return HTTP 400 for unsupported values. Redirect only to local return URLs; otherwise return to the index page.
+  - **Rollout:** Deploy the web package. No configuration or database changes are required.
 
 ### Security
 - Require email verification before local-credential sessions enter the Admin area, and throttle sign-in attempts in [IdentityServiceCollectionExtensions.cs](BancoAlimentar.AlimentaEstaIdeia.Web/Extensions/IdentityServiceCollectionExtensions.cs), [Login.cshtml.cs](BancoAlimentar.AlimentaEstaIdeia.Web/Areas/Identity/Pages/Account/Login.cshtml.cs), and [PaymentServiceCollectionExtensions.cs](BancoAlimentar.AlimentaEstaIdeia.Web/Extensions/PaymentServiceCollectionExtensions.cs).
