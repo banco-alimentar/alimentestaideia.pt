@@ -44,10 +44,28 @@
 }
 else
 {
+    <form method="post" id="bulkNotificationsForm" class="d-flex flex-wrap align-items-center mb-3">
+        <input type="hidden" name="PageIndex" value="@Model.PageIndex" />
+        <div class="form-check mr-2">
+            <input type="checkbox" id="selectAllNotifications" class="form-check-input" aria-label="@AdminSharedLocalizer["AdminNotificationSelectAll"]" />
+            <label for="selectAllNotifications" class="form-check-label">@AdminSharedLocalizer["AdminNotificationSelectAll"]</label>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary mr-2 mb-2" id="selectUnreadNotifications">
+            @AdminSharedLocalizer["AdminNotificationSelectUnread"]
+        </button>
+        <button type="submit" asp-page-handler="BulkMarkRead" class="btn btn-sm btn-outline-primary mr-2 mb-2">
+            @AdminSharedLocalizer["AdminNotificationMarkSelectedRead"]
+        </button>
+        <button type="submit" asp-page-handler="BulkDelete" class="btn btn-sm btn-outline-danger mr-2 mb-2" data-confirm="@AdminSharedLocalizer["AdminNotificationDeleteSelectedConfirm"]">
+            @AdminSharedLocalizer["AdminNotificationDeleteSelected"]
+        </button>
+    </form>
+
     <table class="table">
         <caption>@AdminSharedLocalizer["AdminNotificationsTitle"]</caption>
         <thead>
             <tr>
+                <th scope="col"><span class="sr-only">@AdminSharedLocalizer["AdminNotificationSelectAll"]</span></th>
                 <th scope="col">@AdminSharedLocalizer["Created"]</th>
                 <th scope="col">@AdminSharedLocalizer["Type"]</th>
                 <th scope="col">@AdminSharedLocalizer["Title"]</th>
@@ -60,6 +78,9 @@ else
         @foreach (AdminNotification notification in Model.Notifications)
         {
             <tr class="@(notification.IsRead ? string.Empty : "table-warning")">
+                <td>
+                    <input type="checkbox" class="notification-selection" name="SelectedNotificationIds" value="@notification.Id" form="bulkNotificationsForm" data-is-read="@notification.IsRead.ToString().ToLowerInvariant()" aria-label="@AdminSharedLocalizer["AdminNotificationSelectItem"] @notification.Title" />
+                </td>
                 <td>@notification.CreatedAtUtc.ToLocalTime().ToString("g")</td>
                 <td>@AdminSharedLocalizer[$"AdminNotificationType{notification.Type}"]</td>
                 <td>@notification.Title</td>
@@ -97,4 +118,53 @@ else
         <span>@AdminSharedLocalizer["Page"] @Model.PageIndex</span>
         <a asp-page="./Index" asp-route-pageIndex="@(Model.PageIndex + 1)">@AdminSharedLocalizer["Next"]</a>
     </nav>
+}
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const selectAll = document.getElementById("selectAllNotifications");
+            const selectUnread = document.getElementById("selectUnreadNotifications");
+            const checkboxes = Array.from(document.querySelectorAll(".notification-selection"));
+
+            if (selectAll) {
+                selectAll.addEventListener("change", function () {
+                    checkboxes.forEach(function (checkbox) { checkbox.checked = selectAll.checked; });
+                    selectAll.indeterminate = false;
+                });
+            }
+
+            if (selectUnread) {
+                selectUnread.addEventListener("click", function () {
+                    checkboxes.forEach(function (checkbox) {
+                        checkbox.checked = checkbox.dataset.isRead !== "true";
+                    });
+                    if (selectAll) {
+                        const selectedCount = checkboxes.filter(function (checkbox) { return checkbox.checked; }).length;
+                        selectAll.checked = checkboxes.length > 0 && selectedCount === checkboxes.length;
+                        selectAll.indeterminate = selectedCount > 0 && !selectAll.checked;
+                    }
+                });
+            }
+
+            checkboxes.forEach(function (checkbox) {
+                checkbox.addEventListener("change", function () {
+                    if (selectAll) {
+                        selectAll.checked = checkboxes.length > 0 && checkboxes.every(function (item) { return item.checked; });
+                        selectAll.indeterminate = checkboxes.some(function (item) { return item.checked; }) && !selectAll.checked;
+                    }
+                });
+            });
+
+            const bulkForm = document.getElementById("bulkNotificationsForm");
+            if (bulkForm) {
+                bulkForm.addEventListener("submit", function (event) {
+                    const confirmMessage = event.submitter?.dataset.confirm;
+                    if (confirmMessage && !window.confirm(confirmMessage)) {
+                        event.preventDefault();
+                    }
+                });
+            }
+        });
+    </script>
 }
